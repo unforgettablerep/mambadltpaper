@@ -1,4 +1,4 @@
-# DLT-Mamba paper — draft v0.3
+# DLT-Mamba paper — draft v0.4
 
 Manuscript for **DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate Time Series Forecasting**, target
 journal *Neurocomputing*. DLT-Mamba keeps S-Mamba (Wang et al., *Is Mamba effective for time series forecasting?*,
@@ -10,15 +10,29 @@ Code and raw results live in the companion repository `unforgettablerep/mambadlt
 were generated from its commit `a04abd1` (6 December 2026; its result stores are those of `0a957b7`). The DLT study
 itself (code `unforgettablerep/DLT`, paper `unforgettablerep/dltpaper`) is a separate manuscript.
 
-> **Status (2026-12-06).** v0.3 is **16 pages including the references** (`main.pdf`); the former appendices are
+> **Status (2026-12-06).** v0.4 is **16 pages including the references** (`main.pdf`); the former appendices are
 > the supplementary material (`supplementary.pdf`, 4 pages, Sections S1–S4 and Tables S1–S4). It follows the writing
-> and layout of the S-Mamba paper: three full-result tables (Tables 3–5, as S-Mamba's Tables 2–4) with twelve models,
+> and layout of the S-Mamba paper: three full-result tables (Tables 3–5, as S-Mamba's Tables 2–4) with eleven models,
 > the four forecast lengths and their average; the sections of S-Mamba (Experiments with question-style analyses, then
 > Conclusion and Future Work). Everything marked **[TODO]** in red is pending: the figure of the visual comparison
 > (Fig. 2; its table is complete), the author information, the declarations, funding and the biographies. No number in
 > the draft is invented: every table except Table S1 is generated from the raw records of the mambadlt repository and
 > the published tables of the S-Mamba paper, and the numbers quoted in the text are printed by the generators or come
 > from the records listed under *Sources*.
+
+## Changes from v0.3
+- **Tables 3–5 without our S-Mamba runs.** The three full-result tables list DLT-Mamba and the ten models of the S-Mamba
+  paper as published there (eleven models; the published S-Mamba is now labelled S-Mamba, without the dagger). Our
+  S-Mamba runs, with the same code, settings, loaders and seeds as DLT-Mamba, remain the paired reference of the text
+  (Section 5.3, *Paired comparison with S-Mamba*, which now points to the last row of Table 8) and of Tables 6–10 and
+  Figs. 3–5. Of the quoted counts nothing changes: DLT-Mamba is best in 14 and second in 10 of the 26 averages and best
+  in 50 and second in 31 of the 104 entries per forecast length (iTransformer: best in 4 and 17); it has the lowest
+  average MSE on five datasets and the lowest average MAE on nine. On PEMS04 the next model is now the published S-Mamba,
+  15.8 % above DLT-Mamba in average MSE (our S-Mamba was the next model before, 9.6 %). Abstract and Conclusion: eleven
+  models instead of twelve.
+- **ETT sentence of Section 5.3 corrected.** FEDformer, which has the lowest average MSE on ETTh1, was counted among the
+  channel-independent models; the sentence now says that channel-independent models (PatchTST, RLinear) have the lowest
+  average MSE on three of the four ETT datasets and FEDformer on ETTh1.
 
 ## Changes from v0.2
 - **16 pages with the references.** v0.2 printed 21 pages: a page of highlights, the paper, Appendices A–D (about 3.5
@@ -68,10 +82,12 @@ itself (code `unforgettablerep/DLT`, paper `unforgettablerep/dltpaper`) is a sep
 - With one configuration, DLT-Mamba lowers the MSE of S-Mamba (same code, protocol and seeds) on 12 of 13 datasets
   (sign test over the datasets p = 0.003) and the MAE on all 13: PEMS03/04/07/08 MSE −8.9 % to −11.5 %, the other
   datasets −1.3 % to −2.9 % except Traffic (+11.0 % MSE, −2.6 % MAE).
-- Among twelve models (Tables 3–5) it has the lowest average MSE on five datasets (PEMS04, PEMS07, PEMS08, Electricity,
-  Weather) and the lowest average MAE on nine; it is best in 14 and second in 10 of the 26 averages and best in 50 of
-  the 104 entries per forecast length (iTransformer, the next model: 4 and 17). On ETT the channel-independent models
-  stay ahead in MSE (PatchTST, RLinear, FEDformer), with DLT-Mamba second on three of the four datasets.
+- Among eleven models (Tables 3–5: DLT-Mamba and the ten models of the S-Mamba paper as published there) it has the
+  lowest average MSE on five datasets (PEMS04, PEMS07, PEMS08, Electricity, Weather) and the lowest average MAE on nine;
+  it is best in 14 and second in 10 of the 26 averages and best in 50 and second in 31 of the 104 entries per forecast
+  length (iTransformer, the next model, is best in 4 and 17). On ETT, the channel-independent PatchTST (ETTm1, ETTm2)
+  and RLinear (ETTh2) and FEDformer (ETTh1) have the lowest average MSE, with DLT-Mamba second on three of the four
+  datasets.
 - Ablation (Table 8): the loss carries the broad gain; the branch (−4.6 % to −9.8 % on top of the loss) and its lags
   (−1.1 % to −3.2 % against lag 0) carry the PEMS gain; Traffic is harmed by the branch, which the time-step diagnostic
   (Table 9) explains.

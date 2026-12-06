@@ -9,10 +9,10 @@ tests over the datasets, ratios), so the manuscript can be checked.
 datasets.tex           dataset statistics (counted on the data files; ETT holdout rows from
                        output/mechanism/holdout_checks.json)
 full_traffic.tex,      the three result tables of the S-Mamba paper (its Tables 2-4: Traffic and PEMS; ETT; Electricity,
-full_ett.tex,          Exchange, Weather and Solar-Energy), four horizons and Avg, twelve models: DLT-Mamba and S-Mamba
-full_other.tex         run in our code base (paired, same seeds), and the ten models of the S-Mamba paper as published
-                       there              output/ablation/final.tsv; tables/src/smamba_paper_tables.json (checked
-                                          against assets/reported.json)
+full_ett.tex,          Exchange, Weather and Solar-Energy), four horizons and Avg, eleven models: DLT-Mamba run in our code
+full_other.tex         base and the ten models of the S-Mamba paper as published there (our S-Mamba runs, the paired
+                       reference, are in the ablation table)   output/ablation/final.tsv; tables/src/smamba_paper_tables.json
+                                          (checked against assets/reported.json)
 ablation.tex           one component at a time: change against DLT-Mamba per dataset   output/ablation/final.tsv
 holdout.tex            ETT holdout (the months after the benchmark test split), three seeds   output/ablation/final.tsv
 efficiency.tex         MSE, parameters, training time, memory and inference time in the efficiency setting of the
@@ -128,10 +128,11 @@ write('datasets.tex', lines)
 
 # ===================================================================================== full results (three tables)
 # The three result tables of the S-Mamba paper (its Tables 2-4: traffic-related, ETT, other datasets), four horizons and
-# Avg, with twelve models: DLT-Mamba and S-Mamba run in our code base (paired, same seeds) and the ten models of the
-# S-Mamba paper as published there (S-Mamba$^\dagger$ and nine baselines; tables/src/smamba_paper_tables.json). Avg of
-# our runs: the mean over the horizons of the seed means; Avg of the published models: the Avg row of the S-Mamba paper.
-print('\n== full results: twelve models, four horizons and Avg (the three tables of the S-Mamba paper)')
+# Avg, with eleven models: DLT-Mamba run in our code base and the ten models of the S-Mamba paper as published there
+# (S-Mamba and nine baselines; tables/src/smamba_paper_tables.json). Our S-Mamba runs (same code, protocol and seeds as
+# DLT-Mamba) are not in these tables; they are the paired reference of the text and of the ablation table. Avg of our
+# runs: the mean over the horizons of the seed means; Avg of the published models: the Avg row of the S-Mamba paper.
+print('\n== full results: eleven models, four horizons and Avg (the three tables of the S-Mamba paper)')
 print('datasets with three seeds:', THREE_SEEDS)
 PAPER = json.load(open(Path(__file__).resolve().parent / 'smamba_paper_tables.json'))
 PAPER_MODELS = PAPER['models']
@@ -143,8 +144,8 @@ for m in PUBLISHED:                  # the transcription agrees with the publish
             assert list(ref) == PAPER[m][ds][h], (m, ds, h, ref, PAPER[m][ds][h])
 print(f'  transcription of the S-Mamba paper: {len(PAPER_MODELS)} models; the six held by the mambadlt repository agree '
       'in every cell')
-FULL = [('ours', 'sel_B_ll'), ('ours', 'smamba')] + [('pub', m) for m in PAPER_MODELS]
-FULL_NAME = {('ours', 'sel_B_ll'): OURS, ('ours', 'smamba'): 'S-Mamba', ('pub', 'S_Mamba'): r'S-Mamba$^\dagger$'}
+FULL = [('ours', 'sel_B_ll')] + [('pub', m) for m in PAPER_MODELS]
+FULL_NAME = {('ours', 'sel_B_ll'): OURS, ('pub', 'S_Mamba'): 'S-Mamba'}
 FULL_TABLES = [('full_traffic.tex', ['Traffic', 'PEMS03', 'PEMS04', 'PEMS07', 'PEMS08']),
                ('full_ett.tex', ['ETTm1', 'ETTm2', 'ETTh1', 'ETTh2']),
                ('full_other.tex', ['ECL', 'Exchange', 'Weather', 'Solar'])]
@@ -172,7 +173,7 @@ def rank_of(vals, i, nd=3):
 
 
 places = collections.defaultdict(collections.Counter)      # (table, 'best'|'second', 'H'|'Avg') -> model -> count
-ranks = {}                                                  # (dataset, H, metric) -> rank of DLT-Mamba among the twelve
+ranks = {}                                                  # (dataset, H, metric) -> rank of DLT-Mamba among the eleven
 NCOL = 2 + 2 * len(FULL)
 for name, datasets in FULL_TABLES:
     lines = [r'\begin{tabular}{c|c|' + '|'.join(['cc'] * len(FULL)) + '}', r'\toprule',
@@ -216,7 +217,7 @@ for scope in ('H', 'Avg'):
 for metric in ('MSE', 'MAE'):
     rk = collections.Counter(ranks[(ds, H, metric)] for ds in DS_ALL for H in horizons(ds))
     ra = {ds: ranks[(ds, 'Avg', metric)] for ds in DS_ALL}
-    print(f'  rank of DLT-Mamba among the twelve, {metric}: horizons {dict(sorted(rk.items()))}; Avg per dataset {ra}')
+    print(f'  rank of DLT-Mamba among the eleven, {metric}: horizons {dict(sorted(rk.items()))}; Avg per dataset {ra}')
 print('  Avg per dataset (MSE): the three lowest at the displayed precision; DLT-Mamba against the best other model')
 for ds in DS_ALL:
     for j, metric in enumerate(('MSE', 'MAE')):

@@ -7,13 +7,13 @@ through multi-lag kernels from a shared, input-adaptive lag basis; the summary s
 the scan, and a lag-aligned loss penalises disagreements between the error of a variable and the lagged errors of its
 neighbours. With one configuration on all thirteen datasets of the S-Mamba benchmark, \model{} lowers the MSE of
 S-Mamba, run under the same protocol, on twelve datasets and the MAE on all thirteen, for 0.4--1.2\% more parameters and
-1.14--1.28 times the training time; among twelve models it has the lowest average MSE on five datasets and the lowest
-average MAE on nine. The ablations separate two effects: the loss carries a broad gain of a few percent, and the branch
-with its lags carries the gain of 8.9--11.5\% on the four PEMS sensor networks, where the neighbours of a sensor carry
-information that its own window does not. On four later months of the ETT data that no development run used, the gain
-over S-Mamba holds on three of the four datasets. Placed in the selection of the scan rather than added to the output,
-lagged neighbour information lets a Mamba forecaster use the delays with which variables affect each other, at little
-cost.
+1.14--1.28 times the training time; against the ten published models of the S-Mamba benchmark it has the lowest average
+MSE on five datasets and the lowest average MAE on nine. The ablations separate two effects: the loss carries a broad
+gain of a few percent, and the branch with its lags carries the gain of 8.9--11.5\% on the four PEMS sensor networks,
+where the neighbours of a sensor carry information that its own window does not. On four later months of the ETT data
+that no development run used, the gain over S-Mamba holds on three of the four datasets. Placed in the selection of the
+scan rather than added to the output, lagged neighbour information lets a Mamba forecaster use the delays with which
+variables affect each other, at little cost.
 
 \section{Future Work}
 \label{sec:future}
