@@ -1,0 +1,60 @@
+%% Supplementary material of the DLT-Mamba paper (draft v0.3): the development of the configuration, the values of the
+%% look-back and robustness studies and the reproduction of the baselines (Sections S1--S4, Tables S1--S4).
+%% It refers to the sections, tables and figures of the paper through the xr package (main.aux), and the paper to it.
+%% Build: latexmk -pdf main.tex supplementary.tex && latexmk -pdf main.tex
+\documentclass[a4paper,fleqn]{cas-dc}
+
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{mathptmx}                 % the fonts of the paper
+\usepackage[scaled=.9]{helvet}
+\usepackage{courier}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{adjustbox}                % shrink-only scaling of the wide tables
+\usepackage{xr}                       % numbers of the paper (main.tex)
+\externaldocument[M-]{main}
+
+%% ---------------------------------------------------------------- macros (as in main.tex)
+\newcommand{\model}{DLT-Mamba}
+\newcommand{\dlt}{DLT}
+\newcommand{\dltdyn}{DLT-dyn}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\best}[1]{\textcolor{red}{\textbf{#1}}}
+\newcommand{\second}[1]{\textcolor{violet}{\underline{#1}}}
+\newcommand{\mref}[1]{\ref*{M-#1}}   % section, table or figure of the paper, without a link
+\emergencystretch=1.5em
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shorttitle{DLT-Mamba: supplementary material}
+\shortauthors{First Author et al.}
+
+\title [mode = title]{Supplementary Material for ``DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate
+Time Series Forecasting''}
+
+\author[1]{First Author}
+\author[1]{Second Author}
+\affiliation[1]{organization={Department, University},
+                city={City},
+                country={Country}}
+
+\begin{abstract}
+This supplementary material belongs to the article named in the title. Section~\ref{app:dev} states how the
+configuration of \model{} was developed, Sections~\ref{app:lookback} and~\ref{app:robustness} give the values of the
+look-back and robustness studies, and Section~\ref{app:baselines} compares our runs of the baselines with their
+published results. Sections, tables and figures without the prefix S are those of the article.
+\end{abstract}
+
+\maketitle
+
+\input{sections/supplement}
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+
+\end{document}

@@ -1,7 +1,9 @@
-%% DLT-Mamba paper -- draft v0.2 for Neurocomputing (layout of the S-Mamba paper).
+%% DLT-Mamba paper -- draft v0.3 for Neurocomputing (layout of the S-Mamba paper; 16 pages with the references).
 %% Elsevier CAS double-column template (cas-dc), as used by the S-Mamba paper (Wang et al., Neurocomputing 2025);
 %% numbered references in order of citation (elsarticle-num), as in Neurocomputing.
-%% Build: latexmk -pdf main.tex      (or upload the folder to Overleaf)
+%% Build: latexmk -pdf main.tex supplementary.tex && latexmk -pdf main.tex
+%% (the two documents refer to each other through the xr package; the second run of main.tex picks up the numbers
+%% of the supplementary material).
 \documentclass[a4paper,fleqn]{cas-dc}
 
 \usepackage[numbers,sort&compress]{natbib}
@@ -12,10 +14,12 @@
 \usepackage{graphicx}
 \usepackage{pifont}
 \usepackage{multirow}
-\usepackage{adjustbox}                % shrink-only scaling of the appendix tables
+\usepackage{adjustbox}                % shrink-only scaling of the wide tables
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
 \usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{xr}                       % numbers of the supplementary material (supplementary.tex)
+\externaldocument[S-]{supplementary}
 
 %% ---------------------------------------------------------------- macros
 \newcommand{\model}{DLT-Mamba}        % rename the method here
@@ -29,6 +33,7 @@
 \newcommand{\xt}{\tilde{x}}
 \newcommand{\best}[1]{\textcolor{red}{\textbf{#1}}}          % best result (as in the S-Mamba tables)
 \newcommand{\second}[1]{\textcolor{violet}{\underline{#1}}}  % second best
+\newcommand{\sref}[1]{\ref*{S-#1}}   % section or table of the supplementary material (S1, ...), without a link
 \emergencystretch=1.5em                % fewer overfull lines in the two-column layout
 
 \begin{document}
@@ -41,8 +46,9 @@
 
 \title [mode = title]{DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate Time Series Forecasting}
 \tnotemark[1]
-\tnotetext[1]{Draft v0.2 (6 December 2026). Passages marked \todo{\ldots} are pending: the figure of the visual
-comparison (Section~\ref{sec:case}), the author information and the declarations.}
+\tnotetext[1]{Draft v0.3 (6 December 2026). Passages marked \todo{\ldots} are pending: the figure of the visual
+comparison (Section~\ref{sec:case}), the author information and the declarations. Sections and tables numbered S1,
+S2, \ldots\ are in the supplementary material.}
 
 \author[1]{First Author}
 \author[1]{Second Author}
@@ -70,13 +76,7 @@ development run used, it stays ahead of S-Mamba on three of four datasets. It ne
 of S-Mamba.
 \end{abstract}
 
-\begin{highlights}
-\item Lagged neighbour signals shift the input matrix of S-Mamba's selective scan.
-\item Multi-lag kernels from a shared lag basis summarise what each neighbour sends.
-\item A lag-aligned loss penalises error gaps between a variable and its lagged sources.
-\item One configuration lowers S-Mamba's MSE on 12 of 13 datasets, MAE on all 13.
-\item Branch and lags carry the 8.9--11.5\% MSE gain on the four PEMS traffic networks.
-\end{highlights}
+%% Highlights: a separate file, highlights.tex, as Elsevier asks (not printed in the manuscript).
 
 \begin{keywords}
 Multivariate time series forecasting \sep State space model \sep Mamba \sep Cross-variable dependency \sep
@@ -112,16 +112,10 @@ have appeared to influence the work reported in this paper. \todo{confirm}
 All datasets are publicly available (Section~\ref{sec:data}). Code and experiment records: \todo{repository URL at
 submission}.
 
-\appendix
-%% Elsevier numbering in the appendices: "Appendix A.", Table A.1, Eq. (A.1)
-\makeatletter
-\def\@seccntformat#1{\ifnum\pdfstrcmp{#1}{section}=0 Appendix~\fi\csname the#1\endcsname\@seccntDot\hskip 0.5em}
-\makeatother
-\counterwithin{table}{section}\renewcommand{\thetable}{\thesection.\arabic{table}}
-\counterwithin{figure}{section}\renewcommand{\thefigure}{\thesection.\arabic{figure}}
-\counterwithin{equation}{section}\renewcommand{\theequation}{\thesection.\arabic{equation}}
-\input{sections/appendix}
-\clearpage                              % the appendix tables before the references
+\section*{Supplementary material}
+The supplementary material gives the development of the configuration (Section~\sref{app:dev}), the values of the
+look-back and robustness studies (Sections~\sref{app:lookback} and~\sref{app:robustness}) and the reproduction of the
+baselines (Section~\sref{app:baselines}).
 
 \bibliographystyle{elsarticle-num}
 \bibliography{references}
@@ -131,6 +125,6 @@ submission}.
 %% \bio{figures/author1.jpg}
 %% First Author received ...
 %% \endbio
-\noindent\todo{author biographies and photographs (at acceptance).}
+%% [TODO] author biographies and photographs (at acceptance).
 
 \end{document}

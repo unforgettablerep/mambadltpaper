@@ -1,10 +1,10 @@
 \section{Development of the Configuration}
 \label{app:dev}
-The configuration of \model{} was fixed in development runs before the final evaluation of Section~\ref{sec:exp}.
-This appendix states what was tried, what was chosen and on which data. The development runs used the official data
+The configuration of \model{} was fixed in development runs before the final evaluation of Section~\mref{sec:exp}.
+This section states what was tried, what was chosen and on which data. The development runs used the official data
 loaders (validation windows shuffled, the last incomplete batch dropped), seed 2021 unless stated otherwise, and the
 S-Mamba reference available at each stage, so numbers of different stages can differ by a few tenths of a percent;
-they are development results, not those of Section~\ref{sec:exp}, for which every arm was re-run under one corrected
+they are development results, not those of Section~\mref{sec:exp}, for which every arm was re-run under one corrected
 protocol. PEMS03 at $H{=}96$ is left out of the development summaries: at its official learning rate three of ten
 development runs, S-Mamba alone among them, stalled in a poor solution. All numbers are changes of the test MSE against
 S-Mamba unless stated otherwise.
@@ -47,6 +47,39 @@ Weather (GPU) & \best{$-$2.4} & $-$1.0 & $-$1.0 & $-$1.6 & $-$1.3 & $-$0.5 \\
 \end{tabular}}
 \end{table}
 
+%% The wide tables of Sections S2--S4 are placed here so that they float to the tops of the next pages.
+\begin{table*}[pos=t]
+\caption{Look-back study: test MSE and MAE at forecast length 96 for look-backs of 48 to 720 steps (seed 2021; every
+model with its official settings, only the look-back changes; the maximum lag of the branch of \model{} stays 48).
+The best result of each row and metric is in \best{bold red}, the second best is \second{underlined}.}
+\label{tab:lookback}
+\centering
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth}{\input{tables/lookback}}
+\end{table*}
+
+\begin{table*}[pos=t]
+\caption{Zero-shot robustness (seed 2021, the trained models of Tables~\mref{tab:full_traffic}--\mref{tab:full_other}): test MSE averaged over the four
+forecast lengths with clean inputs, with Gaussian noise of standard deviation 0.1--0.5 added to the standardised
+inputs, and with a share of 10--50\% of the input values set to zero (the training mean). W/o loss: \model{} with
+$\lambda = 0$. Change: \model{} against S-Mamba (\%), MSE and MAE. The best MSE of each row is in \best{bold red}.}
+\label{tab:robustness}
+\centering
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth}{\input{tables/robustness}}
+\end{table*}
+
+\begin{table*}[pos=t]
+\caption{Our runs of the baselines against their published MSE (look-back 96, seed 2021). Ours: test MSE of our run;
+Publ.: the MSE published in the S-Mamba paper~\cite{wang2025smamba}, which for iTransformer, PatchTST and DLinear
+repeats the iTransformer paper~\cite{liu2024itransformer}; Change: ours against published (\%). Bold: more than 10\%
+above the published value.}
+\label{tab:baselines}
+\centering
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth}{\input{tables/baselines}}
+\end{table*}
+
 \paragraph{$\mathbf{B}$ alone} On the GPU, on all thirteen datasets (51 stable settings, branch at $3 \times
 10^{-3}$), the selection through $\mathbf{B}$ alone was never clearly worse than through $\mathbf{B}$, $\mathbf{C}$
 and $\boldsymbol{\Delta}$: better at all four horizons of Exchange, Electricity and Solar-Energy (by 1.8--2.9\%), level
@@ -54,7 +87,7 @@ on PEMS, Weather and ETT ($-0.5\%$, $-0.5\%$ and $-0.1\%$), and 1.2\% worse on T
 the decay $\exp(\boldsymbol{\Delta}\mathbf{A})$ of every state, so a shift of it changes the memory of the whole scan;
 $\mathbf{B}$ changes only what a token writes. We chose $\mathbf{B}$ alone with these test results in view; the final
 ablation, on the corrected protocol, finds $\mathbf{B}$, $\mathbf{C}$ and $\boldsymbol{\Delta}$ together $0.2\%$ worse
-summed over seven datasets (Table~\ref{tab:ablation}).
+summed over seven datasets (Table~\mref{tab:ablation}).
 
 \paragraph{Learning rate of the branch} At $3 \times 10^{-3}$ the branch trained 30 to 100 times faster than S-Mamba on
 ETT and Exchange (learning rates $3 \times 10^{-5}$ to $10^{-4}$). Adam moves every parameter by up to about its
@@ -90,7 +123,7 @@ weight fitted per dataset makes a per-dataset recipe.
 with $\lambda \in \{0.1, 0.3, 0.5, 0.7, 0.9\}$, added to the model without the loss. On the validation data of seed
 2021, the mean change of the validation loss over the four datasets was $-0.27\%$, $-0.62\%$, $-0.74\%$, $-0.69\%$ and
 $-0.32\%$; $\lambda = 0.5$ was fixed for all datasets before the final evaluation. In the sensitivity study of
-Section~\ref{sec:sensitivity}, run afterwards on the GPU, $\lambda = 0.9$ is better on all five datasets; we kept the
+Section~\mref{sec:sensitivity}, run afterwards on the GPU, $\lambda = 0.9$ is better on all five datasets; we kept the
 value chosen on validation data.
 
 \paragraph{Protocol of the final evaluation} A review of the code before the final evaluation found that the official
@@ -101,42 +134,23 @@ by all of its settings, and re-runs S-Mamba and every variant of \model{} under 
 settings run under both protocols, the test MSE moved by a median of $+0.3\%$ (mean absolute change 0.6\%, at most
 1.6\%), well below the effects reported here. Because $\mathbf{B}$ alone and the rate of the branch were chosen on the
 benchmark test splits, those splits are development data for these two choices; the ETT holdout of
-Section~\ref{sec:holdout} is the independent test.
+Section~\mref{sec:holdout} is the independent test.
 
 \section{Look-Back Study}
 \label{app:lookback}
-Table~\ref{tab:lookback} gives the values of Fig.~\ref{fig:lookback}.
+Table~\ref{tab:lookback} gives the values of Fig.~\mref{fig:lookback}.
 
-\begin{table*}[pos=t]
-\caption{Look-back study: test MSE and MAE at forecast length 96 for look-backs of 48 to 720 steps (seed 2021; every
-model with its official settings, only the look-back changes; the maximum lag of the branch of \model{} stays 48).
-The best result of each row and metric is in \best{bold red}, the second best is \second{underlined}.}
-\label{tab:lookback}
-\centering
-\setlength{\tabcolsep}{3pt}
-\adjustbox{max width=\textwidth}{\input{tables/lookback}}
-\end{table*}
 
 \section{Robustness Study}
 \label{app:robustness}
-Table~\ref{tab:robustness} gives the values of Fig.~\ref{fig:robustness}.
+Table~\ref{tab:robustness} gives the values of Fig.~\mref{fig:robustness}.
 
-\begin{table*}[pos=t]
-\caption{Zero-shot robustness (seed 2021, the trained models of Tables~\ref{tab:full_traffic}--\ref{tab:full_other}): test MSE averaged over the four
-forecast lengths with clean inputs, with Gaussian noise of standard deviation 0.1--0.5 added to the standardised
-inputs, and with a share of 10--50\% of the input values set to zero (the training mean). W/o loss: \model{} with
-$\lambda = 0$. Change: \model{} against S-Mamba (\%), MSE and MAE. The best MSE of each row is in \best{bold red}.}
-\label{tab:robustness}
-\centering
-\setlength{\tabcolsep}{3pt}
-\adjustbox{max width=\textwidth}{\input{tables/robustness}}
-\end{table*}
 
 \section{Reproduction of the Baselines}
 \label{app:baselines}
 The efficiency and look-back studies use our runs of S-Mamba, iTransformer, PatchTST and DLinear: the model code of
 their official repositories in our code base, with their official settings and the protocol of
-Section~\ref{sec:setup}. Table~\ref{tab:baselines} compares these runs at look-back 96 with the published MSE. On
+Section~\mref{sec:setup}. Table~\ref{tab:baselines} compares these runs at look-back 96 with the published MSE. On
 ETTm1, Weather, Electricity, Traffic and PEMS07, iTransformer is within $-1.0\%$ to $+2.3\%$ of its published MSE,
 PatchTST within $-1.3\%$ to $+2.9\%$ on the first four and 9.2\% better than published on PEMS07, and S-Mamba
 within $-5.2\%$ to $+1.6\%$. DLinear is within $-0.3\%$ to $+0.2\%$ on ETTm1, Weather, PEMS07 and PEMS08, but 6.7\% and 7.1\% above its
@@ -151,13 +165,3 @@ models with the same settings, in the code base of an earlier study of the distr
 loss after the first epoch on PEMS08 at $H = 96$ (early stopping after the fourth). On PEMS08 the comparison of \model{} with iTransformer and PatchTST
 therefore says little; on the other datasets it holds.
 
-\begin{table*}[pos=t]
-\caption{Our runs of the baselines against their published MSE (look-back 96, seed 2021). Ours: test MSE of our run;
-Publ.: the MSE published in the S-Mamba paper~\cite{wang2025smamba}, which for iTransformer, PatchTST and DLinear
-repeats the iTransformer paper~\cite{liu2024itransformer}; Change: ours against published (\%). Bold: more than 10\%
-above the published value.}
-\label{tab:baselines}
-\centering
-\setlength{\tabcolsep}{4pt}
-\adjustbox{max width=\textwidth}{\input{tables/baselines}}
-\end{table*}

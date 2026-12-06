@@ -101,7 +101,7 @@ $l$ sent over the last $L$ steps, aligned by the kernels: the lag information sh
 instead of being added to a forecast that the backbone has already formed. The same signal could shift
 $\mathbf{C}_l$ (what a variable reads) and $\boldsymbol{\Delta}_l$ (how far the state moves) as well; $\mathbf{B}$
 alone was as accurate as all three in the development runs and in the final ablation (Section~\ref{sec:ablation},
-Appendix~\ref{app:dev}), and it changes only what is written, not how the state of S-Mamba decays.
+Section~\sref{app:dev}), and it changes only what is written, not how the state of S-Mamba decays.
 
 \subsection{Lag-Aligned Cross-Variable Loss}
 \label{sec:loss}
@@ -139,7 +139,7 @@ official S-Mamba script for the dataset and horizon, and S-Mamba keeps all of it
 $d_{\mathrm{state}}$). These values are the same on all datasets; only the neighbours, their lags and the scaling
 statistics are computed from each training split, and the stopping epoch from the validation loss of each run.
 Algorithm~\ref{alg:train} summarises the training. How $\lambda$, the shifted parameter and the learning rate of the
-branch were chosen is stated in Section~\ref{sec:setup} and Appendix~\ref{app:dev}.
+branch were chosen is stated in Sections~\ref{sec:setup} and~\sref{app:dev}.
 
 \begin{algorithm}[t]
 \caption{Training \model{}}

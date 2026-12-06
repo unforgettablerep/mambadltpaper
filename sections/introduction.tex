@@ -31,7 +31,7 @@ tokens~\cite{ha2024tivat,kim2024dlformer}, and a lag-aware branch can be added t
 strong channel-dependent backbone, however, the output is the wrong place: in our development runs, the correction of a
 distributed-lag branch added to the forecast of S-Mamba raised its MSE by 4.3--24.3\% on ETTh1, ETTh2 and Exchange,
 and on the PEMS datasets it kept about a third of the gain that the same signal brought inside the scan
-(Appendix~\ref{app:dev}).
+(Section~\sref{app:dev} of the supplementary material).
 
 We therefore let the lag signal act inside the backbone, on the step that mixes the variables. \model{} keeps S-Mamba
 and adds a distributed-lag transfer (\dlt) branch: every variable receives, from each of $k$ neighbours chosen once by
@@ -58,12 +58,7 @@ completes the method. Our contributions are:
 With one configuration, \model{} lowers the MSE of S-Mamba, run under the same protocol, on twelve of the thirteen
 datasets ($p = 0.003$) and the MAE on all thirteen. On the four PEMS traffic networks the MSE falls by 8.9--11.5\%.
 Among twelve models---S-Mamba re-run and as published, and the nine baselines of the S-Mamba benchmark---\model{} has
-the lowest average MSE on five datasets, three of them PEMS networks, and the lowest average MAE on nine. The ablation attributes the broad gain of 1--3\% elsewhere to the loss and
-the gain on the sensor networks to the branch and its lags. Traffic, whose hourly step averages the lags away, is the
-one dataset on which the MSE rises (by 11.0\%), while its MAE falls.
-
-The rest of the paper is organised as follows. Section~\ref{sec:related} reviews related work,
-Section~\ref{sec:prelim} introduces the problem, selective state space models and distributed-lag models,
-Section~\ref{sec:method} presents \model, Section~\ref{sec:exp} reports the experiments and analyses why and where the
-method works, Section~\ref{sec:conclusion} concludes, and Section~\ref{sec:future} discusses limitations and future
-work.
+the lowest average MSE on five datasets, three of them PEMS networks, and the lowest average MAE on nine. The ablation
+attributes the broad gain of 1--3\% elsewhere to the loss and the gain on the sensor networks to the branch and its
+lags. Traffic, whose hourly step averages the lags away, is the one dataset on which the MSE rises (by 11.0\%), while
+its MAE falls.

@@ -8,14 +8,10 @@ the history of variable $i$, multivariate forecasting predicts the next $H$ step
 \R^{C \times H}$. We write $x_i(t)$ for the value of variable $i$ at position $t \in \{1, \ldots, T\}$ of the window
 and $\varepsilon_i(t) = \hat{y}_i(t) - y_i(t)$, $t \in \{1, \ldots, H\}$, for the forecast error. Throughout the
 paper, $T = 96$ and $H \in \{96, 192, 336, 720\}$ ($H \in \{12, 24, 48, 96\}$ on the PEMS datasets), the setting of
-the S-Mamba benchmark~\cite{wang2025smamba}; Section~\ref{sec:lookback} varies $T$.
-
-\subsection{Instance Normalisation}
-\label{sec:revin}
-Forecasters of this benchmark remove the level and scale of every window~\cite{kim2022revin}: with $\mu_i$ and
-$\sigma_i$ the mean and standard deviation of $x_i$, the model sees $\xt_i = (x_i - \mu_i)/\sigma_i$, and a forecast
-made on this scale is mapped back with $\sigma_i$ and $\mu_i$. All windows and signals below are on this normalised
-scale.
+the S-Mamba benchmark~\cite{wang2025smamba}; Section~\ref{sec:lookback} varies $T$. As usual on this
+benchmark~\cite{kim2022revin}, the model sees every window normalised, $\xt_i = (x_i - \mu_i)/\sigma_i$ with the mean
+$\mu_i$ and standard deviation $\sigma_i$ of $x_i$, and its forecast is mapped back with $\sigma_i$ and $\mu_i$; all
+windows and signals below are on this normalised scale.
 
 \subsection{Selective State Space Models and S-Mamba}
 \label{sec:smamba}

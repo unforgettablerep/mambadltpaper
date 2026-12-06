@@ -1,4 +1,4 @@
-# DLT-Mamba paper — draft v0.2
+# DLT-Mamba paper — draft v0.3
 
 Manuscript for **DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate Time Series Forecasting**, target
 journal *Neurocomputing*. DLT-Mamba keeps S-Mamba (Wang et al., *Is Mamba effective for time series forecasting?*,
@@ -10,15 +10,33 @@ Code and raw results live in the companion repository `unforgettablerep/mambadlt
 were generated from its commit `a04abd1` (6 December 2026; its result stores are those of `0a957b7`). The DLT study
 itself (code `unforgettablerep/DLT`, paper `unforgettablerep/dltpaper`) is a separate manuscript.
 
-> **Status (2026-12-06).** v0.2 follows the writing and layout of the S-Mamba paper: three full-result tables
-> (Tables 3–5, as S-Mamba's Tables 2–4) with twelve models, the four forecast lengths and their average; the sections
-> of S-Mamba (Experiments with question-style analyses, then Conclusion and Future Work). Everything marked **[TODO]**
-> in red is pending: the figure of the visual comparison (Fig. 2; its table is complete), the author information, the
-> declarations, funding and the biographies. No number in the draft is invented: every table except Table A.1 is
-> generated from the raw records of the mambadlt repository and the published tables of the S-Mamba paper, and the
-> numbers quoted in the text are printed by the generators or come from the records listed under *Sources*.
+> **Status (2026-12-06).** v0.3 is **16 pages including the references** (`main.pdf`); the former appendices are
+> the supplementary material (`supplementary.pdf`, 4 pages, Sections S1–S4 and Tables S1–S4). It follows the writing
+> and layout of the S-Mamba paper: three full-result tables (Tables 3–5, as S-Mamba's Tables 2–4) with twelve models,
+> the four forecast lengths and their average; the sections of S-Mamba (Experiments with question-style analyses, then
+> Conclusion and Future Work). Everything marked **[TODO]** in red is pending: the figure of the visual comparison
+> (Fig. 2; its table is complete), the author information, the declarations, funding and the biographies. No number in
+> the draft is invented: every table except Table S1 is generated from the raw records of the mambadlt repository and
+> the published tables of the S-Mamba paper, and the numbers quoted in the text are printed by the generators or come
+> from the records listed under *Sources*.
 
-## Changes from v0.1
+## Changes from v0.2
+- **16 pages with the references.** v0.2 printed 21 pages: a page of highlights, the paper, Appendices A–D (about 3.5
+  pages) and the references (about 1.5 pages). The highlights are no longer printed in the manuscript (they stay in
+  `highlights.tex`, the separate file Elsevier asks for); Appendices A–D are the supplementary material
+  (`supplementary.tex`: A → S1 development of the configuration, B → S2 look-back values, C → S3 robustness values, D →
+  S4 reproduction of the baselines; Table A.1 → S1, B.1 → S2, C.1 → S3, D.1 → S4), and the paper refers to them as
+  Section S1, Table S2 and so on (package `xr`). The text is shorter by about 370 words (9,652 → 9,280 words of LaTeX
+  source) without any change to a result: no roadmap paragraph at the end of the Introduction or at the start of Section
+  5, Instance Normalisation merged into the Problem Statement (Section 3.1), passages that repeated other sections
+  removed (the distributed-lag models and LagTS in Related Work, the reading of the loss in Section 5.5, the branch
+  gains in Section 5.6), shorter method summary in the Conclusion and shorter baseline caveats in Future Work (details
+  in Section S4). LagNet is no longer cited (47 references).
+- **Room for the pending figure.** With two dummy figures of the planned size of Fig. 2 (`fig_case_study.pdf`
+  7.1 × 1.95 in, `fig_case_neighbours.pdf` 7.1 × 1.85 in, as `figures/src/make_figures.py` draws them) the paper is
+  still 16 pages, with about 40 % of the last column free; text added later (authors, funding) must fit there.
+
+## Changes from v0.1 to v0.2
 - **Results tables as in S-Mamba.** The table of averages (old Table 3) and the per-horizon appendix (old Appendix B)
   are replaced by three tables in the layout of S-Mamba's Tables 2–4 — traffic-related datasets (Traffic, PEMS03/04/07/08),
   ETT, and the other datasets (Electricity, Exchange, Weather, Solar-Energy) — each with the four forecast lengths and
@@ -61,36 +79,41 @@ itself (code `unforgettablerep/DLT`, paper `unforgettablerep/dltpaper`) is a sep
   ETTh2 and ETTm2, +2.3 % on ETTm1; MAE lower in all 16 settings.
 - Cost (Table 7, Fig. 3): 1.14–1.28 times the training time of S-Mamba, 1.06–1.66 times its peak GPU memory, 0.4–1.2 %
   more parameters.
-- Look-back, robustness, sensitivity and the visual comparison (Figs. 2, 4, 5, Tables 6 and 11).
+- Look-back, robustness, sensitivity and the visual comparison (Figs. 2, 4, 5, Tables 6 and 11; values of Figs. 4
+  and 5 in Tables S2 and S3).
 
 ## Journal format (Neurocomputing, Elsevier)
 - **Template:** Elsevier CAS double-column class `cas-dc` (TeX Live package `els-cas-templates`), as the S-Mamba
   preprint; Times text (`mathptmx`), Type 1 sans serif for tables and captions (`helvet`) and typewriter (`courier`).
-- **Front matter:** title, authors with affiliations and corresponding author, *Highlights* (5 bullets, each ≤ 85
-  characters; also as `highlights.tex`, which Elsevier asks for as a separate file), abstract (250 words at most),
-  6 keywords.
+- **Length:** 16 pages including the references; supplementary material in a separate file.
+- **Front matter:** title, authors with affiliations and corresponding author, abstract (250 words at most), 6
+  keywords. *Highlights* (5 bullets, each ≤ 85 characters) in the separate file `highlights.tex`, as Elsevier asks;
+  they are not printed in the manuscript.
 - **Structure as in S-Mamba:** 1 Introduction, 2 Related Work, 3 Preliminaries, 4 Methodology, 5 Experiments,
   6 Conclusion, 7 Future Work; back matter (CRediT, declaration of generative AI use, competing interests,
-  acknowledgements, data availability); Appendices A–D (development of the configuration, look-back and robustness
-  values, reproduction of the baselines); references numbered in order of citation (`elsarticle-num`); biographies at
-  acceptance.
+  acknowledgements, data availability, supplementary material); references numbered in order of citation
+  (`elsarticle-num`); biographies at acceptance. Supplementary material (`supplementary.tex`): S1 development of the
+  configuration, S2 look-back values, S3 robustness values, S4 reproduction of the baselines.
 - **Tables as in S-Mamba:** caption above the table; the full-result tables with a rotated dataset label, the four
   forecast lengths and Avg below a rule, MSE and MAE per model between vertical rules; the best result in **bold red**
   (`\best`), the second best underlined in purple (`\second`).
 
 ## Build
 ```bash
-latexmk -pdf main.tex          # TeX Live with els-cas-templates, psnfss and adjustbox; or upload the folder to Overleaf
+latexmk -pdf main.tex supplementary.tex && latexmk -pdf main.tex   # TeX Live with els-cas-templates, psnfss, adjustbox
 latexmk -pdf highlights.tex
 ```
-`main.pdf` and `highlights.pdf` in the repository are the compiled draft. The one overfull box in the log (at
-`\maketitle`) comes from the `cas-dc` class and appears in an empty document as well.
+The paper and the supplementary material refer to each other's numbers through the `xr` package (`main.aux`,
+`supplementary.aux`), so `main.tex` is compiled once more after `supplementary.tex`; on Overleaf, compile both files
+(the second compilation of each picks up the other's numbers). `main.pdf`, `supplementary.pdf` and `highlights.pdf` in
+the repository are the compiled draft. The one overfull box in the log (at `\maketitle`) comes from the `cas-dc` class.
 
 ## Layout
 ```
-main.tex                  CAS front matter, highlights, abstract, keywords, back matter, \input of the sections
-highlights.tex            the highlights as a separate file (keep in sync with main.tex)
-sections/                 introduction, related, preliminaries, method, experiments, conclusion (6 and 7), appendix
+main.tex                  CAS front matter, abstract, keywords, back matter, \input of the sections
+supplementary.tex         the supplementary material (Sections S1-S4), \input of sections/supplement.tex
+highlights.tex            the highlights (a separate file, not printed in the manuscript)
+sections/                 introduction, related, preliminaries, method, experiments, conclusion (6 and 7), supplement
 figures/architecture.tex  architecture (TikZ, compiled with the paper)
 figures/fig_*.{pdf,png}   result figures (generated)
 figures/src/make_figures.py
@@ -131,17 +154,17 @@ lengths of the seed means.
 | Table 7, Fig. 3 (efficiency) | `output/efficiency/efficiency.tsv` (MSE from `final.tsv`) |
 | Table 9 (time step) | `output/mechanism/time_step.json` |
 | Table 11 (sensitivity) | `output/hyperparam/sensitivity.tsv` |
-| Fig. 4, Table B.1 (look-back) | `output/lookback/lookback.tsv` |
-| Fig. 5, Table C.1 (robustness) | `output/robustness/robustness.tsv` |
-| Table D.1 (baselines against published) | `final.tsv`, `lookback.tsv`, `assets/reported.json` |
-| Table A.1 and Appendix A (development) | **transcribed by hand** from `output/README.md` (sections "Stage 1 (CPU)", "GPU runs: where the branch enters", "GPU runs: B alone on all 13 datasets", "GPU runs: B alone at the backbone's rate", "Channel Mixup", "CPU check: the own-lag path and the lag-aligned cross-variable loss", "Code audit"), `output/ablation/gpu_rate.md`, `output/ablation/ownlag_lagloss.md` |
+| Fig. 4, Table S2 (look-back) | `output/lookback/lookback.tsv` |
+| Fig. 5, Table S3 (robustness) | `output/robustness/robustness.tsv` |
+| Table S4 (baselines against published) | `final.tsv`, `lookback.tsv`, `assets/reported.json` |
+| Table S1 and Section S1 (development) | **transcribed by hand** from `output/README.md` (sections "Stage 1 (CPU)", "GPU runs: where the branch enters", "GPU runs: B alone on all 13 datasets", "GPU runs: B alone at the backbone's rate", "Channel Mixup", "CPU check: the own-lag path and the lag-aligned cross-variable loss", "Code audit"), `output/ablation/gpu_rate.md`, `output/ablation/ownlag_lagloss.md` |
 | Lag structure quoted in the text | `output/mechanism/lag_structure.json` |
 
 ## Pending
 - **[TODO] Figure of the visual comparison (Fig. 2):** run `python scripts/case_study/case_study.py` in the mambadlt
   repository on the machine with the saved test forecasts; it writes `output/case_study/series.tsv`. Then regenerate the
   figures (command above); `figures/fig_case_study.pdf` and `figures/fig_case_neighbours.pdf` replace the placeholder
-  automatically.
+  automatically, and the paper stays at 16 pages (checked with dummy figures of the same size).
 - **[TODO] Authors:** names, affiliations, ORCID, CRediT statement, declaration of generative AI use, competing
   interests, funding, repository URL in the data availability statement, biographies and photographs at acceptance.
 - **Optional, for the review:** more seeds for the look-back and robustness studies (one seed now) and for the three

@@ -1,23 +1,18 @@
 \section{Related Work}
 \label{sec:related}
 
-In this section, we review four lines of work that \model{} builds on: channel-independent and channel-dependent
-forecasters, state space models for time series, lag-aware cross-variable models, and cross-variable training
-objectives.
+In this section, we review the four lines of work that \model{} builds on.
 
 \subsection{Channel-Independent and Channel-Dependent Forecasting}
-Linear, MLP and patch-based channel-independent
-models~\cite{zeng2023dlinear,li2023rlinear,das2023tide,nie2023patchtst}, combined with reversible instance
-normalisation~\cite{kim2022revin}, set strong baselines for long-term forecasting. Channel-dependent models exchange
-information between variables through cross-dimension or variate-token
-attention~\cite{zhang2023crossformer,liu2024itransformer}, graph learning and filtering~\cite{wu2020mtgnn,hu2025timefilter},
-channel clustering~\cite{bai2023cacrn,qiu2025duet}, dynamic sparse dependency modules~\cite{chen2026dytimenet},
-graph-enhanced attention~\cite{duan2026mpgtimer} or state space models (Section~\ref{sec:rel_ssm}); multi-scale
-mixing~\cite{wang2024timemixer} and 2D variation modelling~\cite{wu2023timesnet} address the temporal side.
-Abdelmalak et al.~\cite{abdelmalak2025bias} show that the standard benchmarks have weak inter-channel correlation and
-that channel-dependent models are clearly superior on strongly coupled systems. These works decide \emph{which}
-variables interact; \model{} addresses \emph{how} a source affects a target over time, inside a channel-dependent
-backbone.
+Linear, MLP and patch-based channel-independent models~\cite{zeng2023dlinear,li2023rlinear,das2023tide,nie2023patchtst},
+combined with reversible instance normalisation~\cite{kim2022revin}, set strong baselines for long-term forecasting.
+Channel-dependent models exchange information between variables through cross-dimension or variate-token
+attention~\cite{zhang2023crossformer,liu2024itransformer}, graph learning and
+filtering~\cite{wu2020mtgnn,hu2025timefilter}, channel clustering~\cite{bai2023cacrn,qiu2025duet}, dynamic sparse
+dependency modules~\cite{chen2026dytimenet}, graph-enhanced attention~\cite{duan2026mpgtimer} or state space models
+(Section~\ref{sec:rel_ssm}); multi-scale mixing~\cite{wang2024timemixer} and 2D variation
+modelling~\cite{wu2023timesnet} address the temporal side. These works decide \emph{which} variables interact; \model{}
+addresses \emph{how} a source affects a target over time, inside a channel-dependent backbone.
 
 \subsection{State Space Models for Time Series}
 \label{sec:rel_ssm}
@@ -48,14 +43,11 @@ maximal correlation. CrossLinear~\cite{zhou2025crosslinear} convolves endogenous
 static three-tap kernel per pair. HMV-Former~\cite{fang2026hmvformer} couples channels through similarity-based
 attention, TiVaT~\cite{ha2024tivat} samples time--variable tokens with learned offsets, and
 DLFormer~\cite{kim2024dlformer}---despite its name---applies attention to all variable--time-point tokens rather than
-to lag kernels. Within a single variable, LagNet~\cite{yu2026lagnet} shows that history-to-future maps of forecasters
-are Toeplitz-like. In traffic forecasting, PDFormer~\cite{jiang2023pdformer} models propagation delays inside spatial
-attention. Distributed-lag models express the effect of a regressor as a lag profile, classically constrained to a
-low-dimensional family such as polynomials~\cite{almon1965}; transfer-function models~\cite{box2015} and
-distributed-lag non-linear models with cross-bases over predictor and lag~\cite{gasparrini2010dlnm} follow the same
-idea, and neural Granger models such as GVAR~\cite{marcinkevics2021gvar} generate per-lag coefficient matrices from the
-input for one-step prediction and causal discovery. The branch of \model{} keeps the lag profile of the distributed-lag
-view, learns its basis from data, restricts each target to a few sources and adapts the profile to the input window.
+to lag kernels. In traffic forecasting, PDFormer~\cite{jiang2023pdformer} models propagation delays inside spatial
+attention, and the neural Granger model GVAR~\cite{marcinkevics2021gvar} generates per-lag coefficient matrices from
+the input for one-step prediction and causal discovery. \model{} instead spreads the effect of every source over a lag
+profile from a shared basis, the view of distributed-lag models (Section~\ref{sec:dlm}), inside the selection of the
+scan.
 
 \begin{table*}[pos=t]
 \caption{How lag-aware cross-variable models represent the effect of a source on a target. Multi-lag: the transferred
@@ -87,7 +79,6 @@ S-Mamba~\cite{wang2025smamba} & none: scan over variate tokens with input-depend
 \subsection{Cross-Variable Training Objectives}
 Instead of changing the architecture, CvLoss~\cite{ding2026cvloss} changes the training objective: it adds an
 $\ell_1$ penalty on the differences between the residuals of pairs of variables over a complete cross-variable graph
-and reports gains with several backbones. LagTS~\cite{liu2025lagts} supervises its pair embeddings with a loss that
-aligns forecasts by the single lag of maximal correlation in the target window. The loss of \model{}
+and reports gains with several backbones; LagTS (above) aligns forecasts by a single lag. The loss of \model{}
 (Section~\ref{sec:loss}) restricts the residual penalty of CvLoss to the neighbours of the branch and aligns every pair
 at its peak lag on the training split, so that architecture and objective use the same lagged pairs.
