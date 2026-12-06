@@ -7,9 +7,10 @@ and line styles are those of scripts/color.py there (MODELS: one per model in ev
 and the repository draw every model alike. Sized for the two-column CAS layout (figure*, 7.1 in wide; 7-8 pt text), with
 TrueType fonts embedded in the PDF.
 
-fig_efficiency       test MSE against the training time per iteration, the efficiency setting of the S-Mamba paper
-                     (batch 16); one panel per setting; a model more than 35 % above the lowest MSE of its panel is drawn
-                     at the top edge with its MSE
+fig_efficiency       bubble chart as Figure 5 of the S-Mamba paper: test MSE against the training time per iteration,
+                     the bubble area proportional to the peak GPU memory (one scale for all panels, key at the bottom),
+                     in the efficiency setting of the S-Mamba paper (batch 16); one panel per setting; a model more than
+                     60 % above the lowest MSE of its panel is drawn at the top edge with its MSE
 fig_lookback         test MSE (logarithmic axis) against the look-back, H = 96, one panel per dataset
 fig_robustness       test MSE (mean over the horizons) under Gaussian noise and missing values, zero-shot
 fig_case_study       the forecasts of the case study (one test window per dataset, original scale) and
@@ -26,6 +27,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 import matplotlib.ticker  # noqa: E402
+from matplotlib.colors import to_rgba  # noqa: E402
+from matplotlib.legend_handler import HandlerTuple  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.ticker import FuncFormatter, NullLocator  # noqa: E402
 
@@ -94,41 +97,92 @@ def save(fig, name):
 
 
 # ===================================================================================== efficiency
+# A bubble chart as Figure 5 of the S-Mamba paper: test MSE against the training time per iteration, the area of every
+# bubble proportional to the peak GPU memory of the training loop, on one scale for all panels (key at the bottom); the
+# symbol of the model marks the exact position. A model whose MSE is more than 60 % above the lowest of its panel sits at
+# the top edge with its MSE, so that the scale stays readable for the others.
 EFF = S.efficiency()
-STD = S.final('standard')
 FIN = {}
 for r in S.rows('output/ablation/final.tsv'):
     if r.get('status') == 'ok' and r.get('seed') == SEED and (r.get('eval_split') or 'standard') == 'standard' \
             and r.get('train_epochs') == 20 and (r.get('vali_protocol') or 'official') == 'full':
         ds, H, arm = r['des'].split('_', 2)
         FIN[(ds, int(H), arm)] = r['mse']
-CLIP = 1.35
-fig, axes = plt.subplots(1, 4, figsize=(7.1, 2.05))
+CLIP = 1.6
+KEY_GB = (0.5, 2, 8)                         # the size key; 1 GB = 1024 MB (the memory is stored in MiB)
+PT2_PER_MB = 28.0 ** 2 / (16 * 1024)         # a bubble of 16 GB is 28 pt wide: area proportional to the memory
+SYMBOL = 13                                  # area (pt^2) of the symbol at the centre of a bubble
+EFF_W, EFF_H = 7.1, 2.5
+fig, axes = plt.subplots(1, 4, figsize=(EFF_W, EFF_H))
+fig.subplots_adjust(left=0.062, right=0.995, bottom=0.3, top=0.905, wspace=0.36)
+
+
+def fit(values, radii, length, log=False, extra_hi=0.0):
+    """limits of one axis that keep every bubble inside it: values in data units, radii and length in points; the span
+    is solved by fixed-point iteration, since the data units per point depend on it"""
+    v = [math.log10(x) for x in values] if log else list(values)
+    lo, hi = min(v), max(v)
+    span = max(hi - lo, 1e-9)
+    for _ in range(50):
+        per = span / length
+        lo = min(x - r * per for x, r in zip(v, radii))
+        hi = max(x + r * per for x, r in zip(v, radii)) + extra_hi * per
+        if abs((hi - lo) - span) < 1e-12:
+            break
+        span = hi - lo
+    return (10 ** lo, 10 ** hi) if log else (lo, hi)
+
+
 for ax, (ds, H) in zip(axes, [('PEMS07', 12), ('ECL', 96), ('Traffic', 96), ('ETTm1', 96)]):
-    pts = {a: (EFF[(ds, H)][a]['train_ms_iter'], FIN[(ds, H, a)]) for a in COMPARED}
-    best = min(m for _, m in pts.values())
-    inside = [m for _, m in pts.values() if m <= CLIP * best]
-    pad = max(0.15 * (max(inside) - min(inside)), 0.02 * best)
-    top = max(inside) + 2.2 * pad
-    ax.set_ylim(min(inside) - pad, top)
-    for z, a in enumerate(reversed(COMPARED)):                        # DLT-Mamba drawn last, on top
-        x, m = pts[a]
-        off = m > CLIP * best
-        ax.scatter(x, top if off else m, s=34, marker=MODELS[a][2], color=MODELS[a][1], edgecolor=SURFACE, linewidth=0.7,
-                   zorder=3 + z, clip_on=not off)
-        if off:
-            ax.annotate(f'{m:.3f}↑', (x, top), xytext=(5, -0.5), textcoords='offset points', fontsize=6.3, color=INK2,
-                        va='center', ha='left', annotation_clip=False)
+    pts = {a: (EFF[(ds, H)][a]['train_ms_iter'], FIN[(ds, H, a)], EFF[(ds, H)][a]['gpu_mem_mb']) for a in COMPARED}
+    best = min(m for _, m, _ in pts.values())
+    off = {a for a, (_, m, _) in pts.items() if m > CLIP * best}
+    radius = {a: max(math.sqrt(PT2_PER_MB * mb), math.sqrt(SYMBOL)) / 2 + 2.0 for a, (_, _, mb) in pts.items()}
+    box = ax.get_position()
+    w_pt, h_pt = box.width * EFF_W * 72, box.height * EFF_H * 72
+    inside = [a for a in COMPARED if a not in off]
     ax.set_xscale('log')
-    ax.margins(x=0.22)
+    ax.set_xlim(*fit([pts[a][0] for a in COMPARED], [radius[a] for a in COMPARED], w_pt, log=True))
+    ylo, yhi = fit([pts[a][1] for a in inside], [radius[a] for a in inside], h_pt, extra_hi=9.0 if off else 0.0)
+    ax.set_ylim(ylo, yhi)
+    for a in sorted(COMPARED, key=lambda a: -pts[a][2]):           # the largest bubble below, the smallest on top
+        x, m, mb = pts[a]
+        col = MODELS[a][1]
+        ax.scatter(x, yhi if a in off else m, s=PT2_PER_MB * mb, marker='o', facecolor=to_rgba(col, 0.28),
+                   edgecolor=to_rgba(col, 0.9), linewidth=0.7, zorder=2, clip_on=False)
+    for z, a in enumerate(reversed(COMPARED)):                        # the symbols above every bubble, DLT-Mamba last
+        x, m, _ = pts[a]
+        ax.scatter(x, yhi if a in off else m, s=SYMBOL, marker=MODELS[a][2], color=MODELS[a][1], edgecolor=SURFACE,
+                   linewidth=0.5, zorder=10 + z, clip_on=False)
+        if a in off:
+            ax.annotate(f'{m:.3f}↑', (x, yhi), xytext=(4.5, -0.5), textcoords='offset points', fontsize=6.3, color=INK2,
+                        va='center', ha='left', annotation_clip=False)
     lo, hi = ax.get_xlim()
     log_ticks(ax.xaxis, lo, hi)
     ax.set_title(f'{dsn(ds)} ($H$ = {H})')
     ax.set_xlabel('training time (ms/iter)')
     style(ax)
 axes[0].set_ylabel('test MSE')
-legend(fig, COMPARED)
-fig.tight_layout(rect=(0, 0.1, 1, 1), w_pad=1.0)
+models = [(Line2D([], [], linestyle='none', marker='o', markersize=9, markerfacecolor=to_rgba(MODELS[a][1], 0.28),
+                  markeredgecolor=to_rgba(MODELS[a][1], 0.9), markeredgewidth=0.7),
+           Line2D([], [], linestyle='none', marker=MODELS[a][2], markersize=math.sqrt(SYMBOL), color=MODELS[a][1],
+                  markeredgecolor=SURFACE, markeredgewidth=0.5)) for a in COMPARED]
+fig.legend(models, [label(a) for a in COMPARED], handler_map={tuple: HandlerTuple(ndivide=1)}, loc='center',
+           ncol=len(COMPARED), frameon=False, bbox_to_anchor=(0.335, 0.075), handlelength=1.2, columnspacing=1.2)
+# the size key, drawn in an axes whose data units are points: hollow circles of the bubble scale with their memory
+kx0, kw, kh = 0.672, 0.325, 0.15
+kax = fig.add_axes((kx0, 0.075 - kh / 2, kw, kh))
+kax.set_axis_off()
+kw_pt, kh_pt = kw * EFF_W * 72, kh * EFF_H * 72
+kax.set_xlim(0, kw_pt)
+kax.set_ylim(0, kh_pt)
+kax.text(0, kh_pt / 2, 'peak memory', va='center', ha='left', fontsize=7, color=INK2)
+x = 50.0
+for gb in KEY_GB:
+    d = math.sqrt(PT2_PER_MB * gb * 1024)
+    kax.scatter(x + d / 2, kh_pt / 2, s=d * d, marker='o', facecolor='none', edgecolor=INK2, linewidth=0.7, clip_on=False)
+    kax.text(x + d + 2.5, kh_pt / 2, f'{gb:g} GB', va='center', ha='left', fontsize=7, color=INK)
+    x += d + 29.0
 save(fig, 'fig_efficiency')
 
 # ===================================================================================== look-back

@@ -39,6 +39,12 @@ itself (code `unforgettablerep/DLT`, paper `unforgettablerep/dltpaper`) is a sep
   Avg rows printed in the S-Mamba paper instead of the means of its rounded per-horizon values, so on Electricity the
   average MSE of DLT-Mamba (0.169) is below that of S-Mamba† (0.170) instead of level with it, and on PEMS08 its
   average MAE equals that of S-Mamba† (0.224) at the printed precision.
+- **Efficiency figure as in S-Mamba (Fig. 3).** A bubble chart as S-Mamba's Figure 5: test MSE against the time of one
+  training iteration (logarithmic axis), the area of each bubble proportional to the peak GPU memory, on one scale for
+  all four panels, with a size key (0.5, 2 and 8 GB) instead of memory values written on the figure; one colour and
+  one symbol per model. Bubbles under about 0.25 GB (every model on ETTm1, DLinear everywhere) are hidden by the
+  symbol. A model more than 60 % above the lowest MSE of its panel (DLinear on PEMS07 and Traffic) is drawn at the top
+  edge with its MSE.
 
 ## Main results (as in the draft)
 - With one configuration, DLT-Mamba lowers the MSE of S-Mamba (same code, protocol and seeds) on 12 of 13 datasets
@@ -53,7 +59,8 @@ itself (code `unforgettablerep/DLT`, paper `unforgettablerep/dltpaper`) is a sep
   (Table 9) explains.
 - ETT holdout (four later months that no development run used, three seeds; Table 10): −1.7 % to −1.8 % MSE on ETTh1,
   ETTh2 and ETTm2, +2.3 % on ETTm1; MAE lower in all 16 settings.
-- Cost (Table 7, Fig. 3): 1.14–1.28 times the training time of S-Mamba, 0.4–1.2 % more parameters.
+- Cost (Table 7, Fig. 3): 1.14–1.28 times the training time of S-Mamba, 1.06–1.66 times its peak GPU memory, 0.4–1.2 %
+  more parameters.
 - Look-back, robustness, sensitivity and the visual comparison (Figs. 2, 4, 5, Tables 6 and 11).
 
 ## Journal format (Neurocomputing, Elsevier)

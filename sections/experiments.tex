@@ -209,13 +209,14 @@ Traffic: the window where it loses most. The best result of each group is in \be
 \label{sec:efficiency}
 Table~\ref{tab:efficiency} and Fig.~\ref{fig:efficiency} repeat the efficiency setting of the S-Mamba paper (batch size
 16; PEMS07 with $H = 12$, Electricity, Traffic and ETTm1 with $H = 96$) for \model, S-Mamba, iTransformer, PatchTST and
-DLinear, all with their official settings in the same code base and on the same GPU. \model{} needs 1.14--1.28 times
-the training time of S-Mamba, 1.23--1.40 times its inference time and 1.06--1.66 times its memory, for 0.4--1.2\% more
-parameters; the memory overhead grows with the number of variables (1.06 times on ETTm1, 1.62--1.66 times on the three
-large datasets), as the cost of the branch does (Section~\ref{sec:complexity}). A training step is still 6--8\% faster
-than one of iTransformer on PEMS07 and Traffic, with 0.58--0.61 times its memory (on Electricity 1.40 times its time),
-and 5.0--11.7 times faster than one of PatchTST on the three large datasets. \model{} has the lowest MSE in three of the
-four settings; on Traffic it is second, 1.2\% behind S-Mamba.
+DLinear, all with their official settings in the same code base and on the same GPU; as in the S-Mamba paper, the
+figure plots the MSE against the training time, with the area of each bubble proportional to the GPU memory.
+\model{} needs 1.14--1.28 times the training time of S-Mamba, 1.23--1.40 times its inference time and 1.06--1.66 times
+its memory, for 0.4--1.2\% more parameters; the memory overhead grows with the number of variables (1.06 times on ETTm1,
+1.62--1.66 times on the three large datasets), as the cost of the branch does (Section~\ref{sec:complexity}). A training
+step is still 6--8\% faster than one of iTransformer on PEMS07 and Traffic, with 0.58--0.61 times its memory (on
+Electricity 1.40 times its time), and 5.0--11.7 times faster than one of PatchTST on the three large datasets. \model{}
+has the lowest MSE in three of the four settings; on Traffic it is second, 1.2\% behind S-Mamba.
 
 \begin{table}[pos=t]
 \caption{Efficiency in the setting of the S-Mamba paper (batch size 16, look-back 96, forecast length $H$; one RTX 4090,
@@ -231,9 +232,12 @@ second best is \second{underlined}.}
 \begin{figure*}[pos=t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig_efficiency.pdf}
-  \caption{Accuracy against training cost in the efficiency setting of Table~\ref{tab:efficiency}: test MSE against the
-  time of one training iteration on one RTX 4090 (logarithmic axis). A model whose MSE is more than 35\% above the
-  lowest of its panel is drawn at the top edge with its MSE.}
+  \caption{Comparison of \model{} and four baselines on MSE, training time and GPU memory in the efficiency setting of
+  Table~\ref{tab:efficiency}: test MSE against the time of one training iteration on one RTX 4090 (logarithmic axis);
+  the area of each bubble is proportional to the peak GPU memory of the training loop, on one scale for all panels
+  (1~GB = 1024~MB). Bubbles of less than about 0.25~GB---every model on ETTm1, DLinear everywhere---are hidden by the
+  symbol of the model. A model whose MSE is more than 60\% above the lowest of its panel is drawn at the top edge with
+  its MSE.}
   \label{fig:efficiency}
 \end{figure*}
 
