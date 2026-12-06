@@ -2,23 +2,25 @@
 \label{sec:exp}
 
 The experiments ask whether \model{}, with one configuration, improves on S-Mamba and on the published baselines
-(Section~\ref{sec:overall}), which component carries the gain (Section~\ref{sec:ablation}), whether the gain holds on
-later data that no development run used (Section~\ref{sec:holdout}), what it costs (Section~\ref{sec:efficiency}), and
-how it behaves with other look-backs, perturbed inputs and other hyper-parameters, and on individual forecasts
-(Sections~\ref{sec:lookback}--\ref{sec:case}).
+(Section~\ref{sec:overall}), what it costs (Section~\ref{sec:efficiency}), which component carries the gain
+(Section~\ref{sec:ablation}) and why it helps on some datasets and not on others (Section~\ref{sec:why}), whether the
+gain holds on later data that no development run used (Section~\ref{sec:holdout}), and how it behaves with other
+look-backs, perturbed inputs and other hyper-parameters (Sections~\ref{sec:lookback}--\ref{sec:sensitivity}).
 
 \subsection{Datasets and Baselines}
 \label{sec:data}
-We use the thirteen public datasets of the S-Mamba benchmark~\cite{wang2025smamba}, which fall into three groups
-(Table~\ref{tab:data}). (1) Traffic-related datasets: Traffic~\cite{lai2018lstnet} contains the hourly occupancy of
-862 freeway lanes of the San Francisco Bay Area, and PEMS03/04/07/08~\cite{guo2019astgcn} the five-minute traffic flow
-of four Californian sensor networks. (2) ETT datasets~\cite{zhou2021informer}: ETTh1, ETTh2, ETTm1 and ETTm2 record
-seven quantities of two electricity transformers, hourly and every fifteen minutes. (3) Other datasets: Electricity
-contains the hourly consumption of 321 clients, Exchange the daily exchange rates of eight countries, Weather 21
-meteorological indicators recorded every ten minutes~\cite{wu2021autoformer,lai2018lstnet}, and Solar-Energy the
-power of 137 photovoltaic plants recorded every ten minutes~\cite{lai2018lstnet}. Every variable is standardised
-with the statistics of the training split. The ETT files continue after the twenty months of the benchmark splits;
-these later rows form the holdout of Section~\ref{sec:holdout}.
+We conduct experiments on the thirteen real-world datasets of the S-Mamba benchmark~\cite{wang2025smamba} and, as
+there, divide them into three types (Table~\ref{tab:data}). (1) Traffic-related datasets: Traffic~\cite{lai2018lstnet}
+contains the hourly occupancy of 862 freeway lanes of the San Francisco Bay Area, and
+PEMS03/04/07/08~\cite{guo2019astgcn} the five-minute traffic flow of four Californian sensor networks. These datasets
+have many variates, most of them periodic. (2) ETT datasets~\cite{zhou2021informer}: ETTh1, ETTh2, ETTm1 and ETTm2
+record seven quantities of two electricity transformers, hourly and every fifteen minutes; they have few variates and
+weak regularity. (3) Other datasets: Electricity contains the hourly consumption of 321 clients, Exchange the daily
+exchange rates of eight countries, Weather 21 meteorological indicators recorded every ten
+minutes~\cite{wu2021autoformer,lai2018lstnet}, and Solar-Energy the power of 137 photovoltaic plants recorded every ten
+minutes~\cite{lai2018lstnet}. Every variable is standardised with the statistics of the training split. The ETT files
+continue after the twenty months of the benchmark splits; these later rows form the holdout of
+Section~\ref{sec:holdout}.
 
 \begin{table}[pos=t]
 \caption{The thirteen datasets. Split: training, validation and test (ETT: months). Holdout: the time steps of the
@@ -30,23 +32,34 @@ Section~\ref{sec:holdout}.}
 \resizebox{\linewidth}{!}{\input{tables/datasets}}
 \end{table}
 
-We compare with the six forecasters of the S-Mamba benchmark, which cover channel-dependent models that mix variate
-tokens and channel-independent models:
+\model{} is compared with S-Mamba, re-run under our protocol, and with the ten models of the S-Mamba benchmark as
+published there~\cite{wang2025smamba}: (1) the Mamba-based S-Mamba; (2) Transformer-based models: iTransformer,
+PatchTST, Crossformer, FEDformer and Autoformer; (3) linear and MLP-based models: RLinear, TiDE and DLinear; and
+(4) the temporal-convolution-based TimesNet. They cover channel-dependent models that mix variate tokens and
+channel-independent models. The brief introductions of these models are as follows:
 \begin{itemize}
   \item S-Mamba~\cite{wang2025smamba} tokenises the time points of each variate with a linear layer, extracts
         inter-variate correlations with bidirectional Mamba layers~\cite{gu2023mamba} and temporal dependencies with a
         feed-forward network; it is the backbone of \model{}.
   \item iTransformer~\cite{liu2024itransformer} embeds the whole series of each variate as a token and applies
         attention across variates.
-  \item RLinear~\cite{li2023rlinear} is a linear map shared by all variates, with reversible normalisation.
   \item PatchTST~\cite{nie2023patchtst} segments each series into patches that serve as input tokens of a
         channel-independent Transformer.
+  \item Crossformer~\cite{zhang2023crossformer} embeds segments of every variable and captures cross-time and
+        cross-dimension dependencies with a two-stage attention.
+  \item FEDformer~\cite{zhou2022fedformer} combines seasonal--trend decomposition with attention in the frequency
+        domain, on a small set of Fourier modes.
+  \item Autoformer~\cite{wu2021autoformer} builds series decomposition into its blocks and replaces self-attention by
+        an auto-correlation mechanism that aggregates similar sub-series.
+  \item RLinear~\cite{li2023rlinear} is a linear map shared by all variates, with reversible normalisation.
   \item TiDE~\cite{das2023tide} is a multi-layer-perceptron encoder--decoder.
   \item DLinear~\cite{zeng2023dlinear} decomposes each series into trend and remainder and maps both linearly.
+  \item TimesNet~\cite{wu2023timesnet} reshapes each series into 2D tensors by its main periods and captures intra- and
+        inter-period variation with 2D convolution kernels.
 \end{itemize}
-S-Mamba is re-run with \model{} under the protocol below; the main comparison also lists the published results of all
-six~\cite{wang2025smamba}. For the efficiency and look-back studies, S-Mamba, iTransformer, PatchTST and DLinear are
-re-run in the same code base with their official settings (Appendix~\ref{app:baselines}).
+The published results of the ten models (S-Mamba$^\dagger$ for those of S-Mamba) are taken from the S-Mamba paper,
+which reports all of them with look-back 96. For the efficiency and look-back studies, S-Mamba, iTransformer, PatchTST
+and DLinear are re-run in the same code base with their official settings (Appendix~\ref{app:baselines}).
 
 \subsection{Implementation Details}
 \label{sec:setup}
@@ -72,101 +85,125 @@ seeds.
 
 \subsection{Overall Performance}
 \label{sec:overall}
-Table~\ref{tab:main} compares \model{} with S-Mamba under the same protocol and with the published results of the six
-baselines (per horizon in Table~\ref{tab:full}, Appendix~\ref{app:full}). With one configuration, \model{} lowers the
-MSE of S-Mamba on twelve of the thirteen datasets ($p = 0.003$) and the MAE on all thirteen ($p < 0.001$): 48 of the 52
-settings and 87 of the 92 seed-paired runs are better in MSE. On the four PEMS datasets the MSE falls by 8.9--11.5\%
-(all 32 runs better) and the MAE by 6.6--7.7\%; on the other datasets except Traffic the MSE falls by 1.3--2.9\% and
-the MAE by 1.0--4.0\%. Where three seeds were run, all three are better in 19 of the 20 settings (ETTh2 at $H{=}720$:
-two).
+Tables~\ref{tab:full_traffic}, \ref{tab:full_ett} and~\ref{tab:full_other} present a comparative analysis of the
+overall performance of \model{}, of S-Mamba run under the same protocol, and of the ten published models on all
+datasets, at the four forecast lengths and on average. The best results are highlighted in bold red, while the second
+best results are underlined in purple. Over all thirteen datasets, \model{} is best in 14 and second in 10 of the 26
+averages (MSE and MAE), and best in 50 and second in 31 of the 104 entries per forecast length; the next model,
+iTransformer, is best in 4 averages and 17 entries. From these tables we summarise three observations.
 
-Against the published results, \model{} has the lowest MSE of all models on PEMS04, PEMS07, PEMS08 and Weather (on
-PEMS04 15.8\% below the best published result) and shares it with S-Mamba on Electricity; on every other dataset except
-Traffic it is second, 0.3--3.0\% above the best model. Its MSE is below the published one of S-Mamba on eleven
-datasets, equal at the reported precision on Solar-Energy (0.240) and higher on Traffic, and its MAE is lower on all
-thirteen; it is first in 15 of the 26 dataset--metric columns. Our S-Mamba runs are close to the published ones (within
-$-0.8\%$ to $+2.5\%$ in MSE) except on PEMS03 ($+9.1\%$), PEMS08 ($+5.5\%$) and PEMS04 ($-6.8\%$), which is why both are
-shown. Traffic is the exception: there the MSE rises by 11.0\% (by 12.8--16.3\% at $H \ge 192$, by 1.2\% at $H{=}96$),
-while the MAE falls by 2.6\% (Section~\ref{sec:disc_traffic}).
+(1) On the traffic-related datasets (Table~\ref{tab:full_traffic}), \model{} is best at every forecast length of PEMS04
+and PEMS07 and on average on PEMS08, with an average MSE 9.6\%, 10.4\% and 7.3\% below that of the next model; on
+PEMS03 it is best at $H = 12$ and 24 and second to iTransformer on average (3.2\% higher MSE, 0.3\% higher MAE). These
+sensor networks have many variates, and traffic propagates between neighbouring sensors within a few five-minute
+steps: on PEMS04 and PEMS08, 23\% and 40\% of the neighbour pairs selected on the training split peak at a non-zero
+lag. The lag signal brings this propagation into the selective scan, which S-Mamba's tokens of whole windows leave
+implicit. Traffic is the exception: there \model{} has the lowest MAE at every forecast length but an average MSE
+behind both S-Mamba results and iTransformer. Its step is one hour, at which the lags between sensors are averaged away
+(Section~\ref{sec:why}).
 
-\begin{table*}[pos=t]
-\caption{\model{} with one configuration on the thirteen datasets: MSE and MAE averaged over the four forecast lengths
-(look-back $T = 96$). Our runs: \model{} and S-Mamba under the same protocol, seed 2021; on the datasets marked
-$^\ast$ the mean of three seeds. Published: the baselines as reported in the S-Mamba paper~\cite{wang2025smamba}.
-Change: \model{} against our S-Mamba on the same seeds (negative is better); bottom row: the number of first places over
-the 13 datasets and both metrics, and the datasets with a lower error. The best results are in \best{bold red}, the
-second best are \second{underlined}.}
-\label{tab:main}
-\centering
-\setlength{\tabcolsep}{2.4pt}
-\resizebox{\linewidth}{!}{\input{tables/main_results}}
-\end{table*}
+(2) On the ETT datasets (Table~\ref{tab:full_ett}), which have seven variates each, the channel-independent models
+remain the strongest: PatchTST has the lowest average MSE on ETTm1 and ETTm2, RLinear on ETTh2 and FEDformer on ETTh1.
+\model{} is second in average MSE on ETTm1, ETTm2 and ETTh2 (0.4--0.9\% above the best model) and third on ETTh1
+(2.8\%), and it has the lowest average MAE on ETTm1 and, together with PatchTST, on ETTm2. It improves on S-Mamba,
+which is not the strongest model on these datasets either, on all four (by 1.5--2.6\% in MSE); this gain comes from
+the loss rather than from the branch, which is level with S-Mamba trained with the loss on these datasets
+(Section~\ref{sec:ablation}).
 
-\subsection{Ablation Study}
-\label{sec:ablation}
-Table~\ref{tab:ablation} changes one component at a time. \emph{The loss carries the broad part of the gain.} Without
-it ($\lambda = 0$) the MSE is higher on twelve datasets ($p = 0.003$) and the MAE on all thirteen, and S-Mamba trained
-with the loss alone improves on S-Mamba on twelve datasets in MSE ($p = 0.003$) and on all thirteen in MAE. On ETT,
-Exchange, Weather and Electricity, \model{} is level with S-Mamba trained with the loss (the branch changes the MSE by
-$-0.2\%$ to $+0.9\%$): there, the gain is that of the loss.
-
-\emph{The branch carries the gain on the sensor networks.} On top of the loss it lowers the MSE by 4.6--9.8\% on the
-four PEMS datasets (MAE 2.8--6.0\%) and by 1.7\% on Solar-Energy; on Traffic it costs 12.3\%. Its lags count there as
-well: against the same model with every neighbour at lag 0, in the branch and in the loss, \model{} is 1.1--3.2\% better
-on all four PEMS datasets (MAE 0.6--2.0\%), while on ETT, Exchange, Weather and Solar-Energy the lags change the MSE by
-$-0.1\%$ to $+0.3\%$, and on Electricity and Traffic they cost 1.2\% and 7.0\%. The branch alone, without the loss,
-improves on S-Mamba on nine datasets ($p = 0.27$): by 5.7--9.2\% on PEMS and by 2.1\% on Electricity; elsewhere it
-changes the MSE by $-0.9\%$ to $+0.7\%$, and on Traffic it costs 5.3\%.
-
-\emph{The neighbour term of the loss}, compared with $(1 - \lambda)\,\mathrm{MSE} + \lambda\,\mathrm{MAE}$, helps on
-ETTh2, ETTm1, ETTm2, Exchange, PEMS03, PEMS04 and PEMS07 (by 0.3--3.6\%), is level on ETTh1 and costs 0.4--1.4\% on
-Weather, Solar-Energy and Electricity, 2.5\% on Traffic and 4.2\% on PEMS08, whose MAE it lowers by 0.6\%.
-
-Three further ablations ran with seed 2021 on the PEMS datasets, Electricity, Weather and Solar-Energy.
-Input-adaptive kernels beat static ones on all four PEMS datasets (by 0.5--2.5\%) and on Solar-Energy (0.3\%), whereas
-static kernels are better on Electricity (2.7\%) and Weather (0.4\%); summed over the seven datasets, the adaptive
-kernels are 0.4\% better. Random neighbours, at their own peak lags, are as accurate as the ranking of
-Eq.~\eqref{eq:ccf} overall (summed MSE $-0.1\%$): worse on PEMS03, PEMS04 and PEMS08, better on PEMS07, Electricity,
-Weather and Solar-Energy. The ranking bounds the cost of the branch rather than adding accuracy; the lags and the
-kernels do the work. Shifting $\mathbf{C}$ and $\boldsymbol{\Delta}$ besides $\mathbf{B}$ changes the MSE by $-0.9\%$
-to $+2.0\%$ ($+0.2\%$ summed).
+(3) On the other datasets (Table~\ref{tab:full_other}), \model{} has the lowest average MSE and MAE on Electricity and
+Weather, and the lowest average MAE on Exchange, where DLinear has the lowest average MSE (0.9\% below \model{}). On
+Solar-Energy, iTransformer is best, and \model{} is second (2.9\% higher average MSE, shared with S-Mamba$^\dagger$;
+0.6\% higher MAE). On
+Electricity and Weather most selected neighbour pairs peak at lag 0 (76\% on both), and, as on ETT, the gain over
+S-Mamba comes mainly from the loss; Solar-Energy is the dataset outside PEMS on which the branch adds most on top of the
+loss (1.7\%).
 
 \begin{table*}[pos=t]
-\caption{Ablation of \model: change (\%) of the MSE and MAE, averaged over the four forecast lengths, when one
-component is removed or replaced (positive: the variant is worse than \model). W/o loss: $\lambda = 0$; w/o branch:
-S-Mamba trained with the loss of Eq.~\eqref{eq:lagloss}; w/o lags: all neighbours at lag 0, in the branch and in the
-loss; w/o loss neighbours: $(1 - \lambda)\,\mathrm{MSE} + \lambda\,\mathrm{MAE}$; random neighbours: $k$ random sources
-at their peak lags; static kernels: \dlt{} instead of \dltdyn{} in the branch; signal in $\mathbf{B}$, $\mathbf{C}$,
-$\boldsymbol{\Delta}$: Eq.~\eqref{eq:selB} applied to all three; S-Mamba: neither branch nor loss. Same seeds as
-Table~\ref{tab:main}; the three variants below the first four ran with seed 2021 on seven datasets (--: not run). Last
-column: datasets on which the variant is worse, with the $p$-value of a two-sided sign test.}
-\label{tab:ablation}
+\caption{Full results of \model{} and the baselines on the traffic-related datasets. The look-back length $T$ is set
+to 96 and the forecast length $H$ to 12, 24, 48, 96 for PEMS and 96, 192, 336, 720 for Traffic. \model{} and S-Mamba:
+our runs under the same protocol (seed 2021; datasets marked $^\ast$: mean of three seeds); S-Mamba$^\dagger$ and the
+other baselines: as published in the S-Mamba paper~\cite{wang2025smamba}. Avg: mean over the four forecast lengths. The
+best results are in \best{bold red}, the second best are \second{underlined}.}
+\label{tab:full_traffic}
 \centering
-\setlength{\tabcolsep}{2.6pt}
-\resizebox{\linewidth}{!}{\input{tables/ablation}}
+\setlength{\tabcolsep}{1.8pt}
+\adjustbox{max width=\textwidth}{\input{tables/full_traffic}}
 \end{table*}
 
-\subsection{Later, Unseen Months}
-\label{sec:holdout}
-Table~\ref{tab:holdout} gives the holdout. \model{} lowers the MSE of S-Mamba on ETTh1, ETTh2 and ETTm2 by 1.7--1.8\%
-(34 of 36 runs; every horizon except ETTm2 at $H{=}720$, $+0.4\%$) and the MAE in all 16 settings. On ETTm1 its MSE is
-2.3\% higher and none of the 12 runs is better, although its MAE is 0.4\% lower and its validation MSE 0.4\% below that
-of S-Mamba. The controls attribute the gain as on the benchmark split: S-Mamba trained with the loss improves on S-Mamba
-on all four datasets (46 of 48 runs), the branch adds nothing to it on ETTh1 and ETTh2 and costs 0.5\% on ETTm2 and
-3.6\% on ETTm1, of which the lags account for 2.3\%; on the other three datasets the lags are 0.1--0.5\% worse than lag
-0. With four datasets no sign test can reach $p < 0.05$; the holdout confirms the loss and, in MSE, the benchmark result
-on three of the four datasets, not the branch.
+\begin{table*}[pos=t]
+\caption{Full results of \model{} and the baselines on the ETT datasets. The look-back length $T$ is set to 96 and
+the forecast length $H$ to 96, 192, 336, 720. Runs and published results as in Table~\ref{tab:full_traffic}.}
+\label{tab:full_ett}
+\centering
+\setlength{\tabcolsep}{1.8pt}
+\adjustbox{max width=\textwidth}{\input{tables/full_ett}}
+\end{table*}
 
-\begin{table}[pos=t]
-\caption{Holdout: test MSE and MAE on the four months of the ETT data after the benchmark test split (trained on the
-benchmark training split, early-stopped on its validation split), mean of three seeds. S-Mamba + loss: S-Mamba trained
-with the loss of Eq.~\eqref{eq:lagloss}. Change: \model{} against S-Mamba (\%). The best results are in
-\best{bold red}.}
-\label{tab:holdout}
+\begin{table*}[pos=t]
+\caption{Full results of \model{} and the baselines on the Electricity, Exchange, Weather and Solar-Energy datasets.
+The look-back length $T$ is set to 96 and the forecast length $H$ to 96, 192, 336, 720. Runs and published results as
+in Table~\ref{tab:full_traffic}.}
+\label{tab:full_other}
+\centering
+\setlength{\tabcolsep}{1.8pt}
+\adjustbox{max width=\textwidth}{\input{tables/full_other}}
+\end{table*}
+
+\paragraph{Paired comparison with S-Mamba} The S-Mamba columns of the tables come from the same code, settings,
+loaders and seeds as \model{}. Against them, \model{} lowers the average MSE on twelve of the thirteen datasets
+($p = 0.003$) and the average MAE on all thirteen ($p < 0.001$): 48 of the 52 settings and 87 of the 92 seed-paired
+runs are better in MSE, and all 52 settings in MAE. On the four PEMS datasets the MSE falls by 8.9--11.5\% (all 32 runs
+better) and the MAE by 6.6--7.7\%; on the other datasets except Traffic the MSE falls by 1.3--2.9\% and the MAE by
+1.0--4.0\%. Where three seeds were run, all three are better in 19 of the 20 settings (ETTh2 at $H{=}720$: two). On
+Traffic the MSE rises by 11.0\% (by 1.2\% at $H{=}96$ and by 12.8--16.3\% at $H \ge 192$), while the MAE falls by
+2.6\%. Our S-Mamba runs are close to the published ones (within $-0.9\%$ to $+2.2\%$ in average MSE) except on PEMS03
+($+8.7\%$), PEMS08 ($+5.5\%$) and PEMS04 ($-6.8\%$), which is why both are shown. Against the published S-Mamba,
+\model{} has a lower average MSE on eleven datasets, an equal one at the reported precision on Solar-Energy (0.240) and a
+higher one on Traffic, and a lower average MAE on twelve datasets (equal on PEMS08).
+
+\paragraph{Visual comparison}
+\label{sec:case}
+To give a more intuitive picture of the forecasts, Table~\ref{tab:case} and Fig.~\ref{fig:case} show one test window
+per dataset at $H = 96$ (seed 2021, the runs of Tables~\ref{tab:full_traffic}--\ref{tab:full_other}). The shown
+variable is the target column (OT) on ETTm1, Electricity and Traffic; on PEMS04 and PEMS08 it is the sensor whose
+strongest neighbour on the training split peaks at a non-zero lag with the largest correlation, chosen before any
+forecast (sensors 241 and 8, whose neighbours 165 and 112 lead them by one step). The window was chosen after the
+forecasts: among every fourth test window, one in which \model{} beats S-Mamba and the model without the loss by at
+least 5\% on the shown variable and over all variables and in which the target moves, the one with the lowest error of
+\model{}; on Traffic, the window in which \model{} loses most against S-Mamba. The windows therefore illustrate the
+results of Tables~\ref{tab:full_traffic}--\ref{tab:full_other}; they do not add evidence.
+
+On the two PEMS sensors, \model{} follows the target closely (MSE on the sensor 74.9\% and 61.3\% below that of
+S-Mamba). On PEMS04, the branch without the loss already captures most of this (0.0298 against S-Mamba's 0.0873); on
+PEMS08, it is no better than S-Mamba on this sensor (0.1270 against 0.1215) but better over all sensors of the window
+(0.1337 against 0.1931), and the loss adds the gain on the sensor (0.0470). On ETTm1 the model without the loss
+matches S-Mamba on the shown variable and the gain comes with the loss; on Electricity both parts contribute. On
+Traffic, \model{} is 41.5\% worse than S-Mamba over all lanes of the chosen window---the worst window by
+construction---while it is 1.2\% worse over the whole test split at this horizon.
+
+\begin{table*}[pos=t]
+\caption{Visual comparison: scaled MSE of S-Mamba, \model{} without the loss and \model{} on the chosen test window
+($H = 96$, seed 2021): on the shown variable (channel), over all variables of the window, and over the whole test split
+(equal to the final evaluation). PEMS04, PEMS08, ETTm1 and Electricity: windows chosen where \model{} is better;
+Traffic: the window where it loses most. The best result of each group is in \best{bold red}.}
+\label{tab:case}
 \centering
 \setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{\input{tables/holdout}}
-\end{table}
+\resizebox{\linewidth}{!}{\input{tables/case_study}}
+\end{table*}
+
+\begin{figure*}[pos=t]
+  \centering
+  \IfFileExists{figures/fig_case_study.pdf}{\includegraphics[width=\textwidth]{figures/fig_case_study.pdf}}{%
+  \fbox{\parbox{0.96\textwidth}{\centering\vspace{1.2em}\todo{forecasts of the visual comparison: run
+  \texttt{python scripts/case\_study/case\_study.py} in the mambadlt repository (needs the saved test forecasts), then
+  \texttt{python figures/src/make\_figures.py ../mambadlt figures}}\vspace{1.2em}}}}
+  \IfFileExists{figures/fig_case_neighbours.pdf}{\\[4pt]\includegraphics[width=\textwidth]{figures/fig_case_neighbours.pdf}}{}
+  \caption{Visual comparison (Table~\ref{tab:case}): the input window and the target (ground truth) of the shown
+  variable with the forecasts of S-Mamba, \model{} without the loss and \model{}, on the original scale (top); for the
+  PEMS sensors, the sensor beside its neighbour shifted by the peak lag, on the scaled data (bottom).}
+  \label{fig:case}
+\end{figure*}
 
 \subsection{Model Efficiency}
 \label{sec:efficiency}
@@ -200,7 +237,129 @@ second best is \second{underlined}.}
   \label{fig:efficiency}
 \end{figure*}
 
-\subsection{Look-Back Length}
+\subsection{Ablation Study}
+\label{sec:ablation}
+Table~\ref{tab:ablation} changes one component at a time. \emph{The loss carries the broad part of the gain.} Without
+it ($\lambda = 0$) the MSE is higher on twelve datasets ($p = 0.003$) and the MAE on all thirteen, and S-Mamba trained
+with the loss alone improves on S-Mamba on twelve datasets in MSE ($p = 0.003$) and on all thirteen in MAE. On ETT,
+Exchange, Weather and Electricity, \model{} is level with S-Mamba trained with the loss (the branch changes the MSE by
+$-0.2\%$ to $+0.9\%$): there, the gain is that of the loss.
+
+\emph{The branch carries the gain on the sensor networks.} On top of the loss it lowers the MSE by 4.6--9.8\% on the
+four PEMS datasets (MAE 2.8--6.0\%) and by 1.7\% on Solar-Energy; on Traffic it costs 12.3\%. Its lags count there as
+well: against the same model with every neighbour at lag 0, in the branch and in the loss, \model{} is 1.1--3.2\% better
+on all four PEMS datasets (MAE 0.6--2.0\%), while on ETT, Exchange, Weather and Solar-Energy the lags change the MSE by
+$-0.1\%$ to $+0.3\%$, and on Electricity and Traffic they cost 1.2\% and 7.0\%. The branch alone, without the loss,
+improves on S-Mamba on nine datasets ($p = 0.27$): by 5.7--9.2\% on PEMS and by 2.1\% on Electricity; elsewhere it
+changes the MSE by $-0.9\%$ to $+0.7\%$, and on Traffic it costs 5.3\%.
+
+\emph{What the loss trains.} Eq.~\eqref{eq:lagdiff} says it: the forecast of the lagged difference between a variable
+and each of its sources. An error that a target shares with its source at the lag costs nothing in the second term;
+what costs is a forecast that moves a variable away from where its source, shifted by the lag, says it should be. The
+ablation separates two parts of the loss. Its absolute-error form alone, $(1 - \lambda)\,\mathrm{MSE} +
+\lambda\,\mathrm{MAE}$, is as good as or better than the full loss on ETTh1, Weather and Electricity ($-0.1\%$,
+$-0.5\%$ and $-1.3\%$ against \model{}), where the MSE alone is worse ($+1.5\%$, $+1.1\%$ and $+0.9\%$): there the gain
+comes from the form of the loss, not from the neighbours, which is also why the MAE improves on all thirteen datasets.
+The lag-aligned neighbour term adds to it on ETTh2, ETTm1, ETTm2, Exchange, PEMS03, PEMS04 and PEMS07 (by 0.3--3.6\%),
+and costs 0.4--1.4\% on Weather, Solar-Energy and Electricity, 2.5\% on Traffic and 4.2\% on PEMS08, whose MAE it lowers
+by 0.6\% and whose seed spread is the largest of the sensitivity study. The loss is therefore best read as a robust
+objective with a cross-variable consistency term that helps where the lagged relations of the training split hold.
+A larger weight would have helped on all five datasets of the sensitivity study (Section~\ref{sec:sensitivity}), so the
+reported gains do not depend on a tuned $\lambda$.
+
+\emph{Neighbours, kernels and the parameters of the scan.} Three further ablations ran with seed 2021 on the PEMS
+datasets, Electricity, Weather and Solar-Energy. Input-adaptive kernels beat static ones on all four PEMS datasets (by
+0.5--2.5\%) and on Solar-Energy (0.3\%), whereas static kernels are better on Electricity (2.7\%) and Weather (0.4\%);
+summed over the seven datasets, the adaptive kernels are 0.4\% better. Random neighbours, at their own peak lags, are as
+accurate as the ranking of Eq.~\eqref{eq:ccf} overall (summed MSE $-0.1\%$): worse on PEMS03, PEMS04 and PEMS08,
+better on PEMS07, Electricity, Weather and Solar-Energy. The ranking bounds the cost of the branch rather than adding
+accuracy; the lags and the kernels do the work. Shifting $\mathbf{C}$ and $\boldsymbol{\Delta}$ besides $\mathbf{B}$
+changes the MSE by $-0.9\%$ to $+2.0\%$ ($+0.2\%$ summed).
+
+\begin{table*}[pos=t]
+\caption{Ablation of \model: change (\%) of the MSE and MAE, averaged over the four forecast lengths, when one
+component is removed or replaced (positive: the variant is worse than \model). W/o loss: $\lambda = 0$; w/o branch:
+S-Mamba trained with the loss of Eq.~\eqref{eq:lagloss}; w/o lags: all neighbours at lag 0, in the branch and in the
+loss; w/o loss neighbours: $(1 - \lambda)\,\mathrm{MSE} + \lambda\,\mathrm{MAE}$; random neighbours: $k$ random sources
+at their peak lags; static kernels: \dlt{} instead of \dltdyn{} in the branch; signal in $\mathbf{B}$, $\mathbf{C}$,
+$\boldsymbol{\Delta}$: Eq.~\eqref{eq:selB} applied to all three; S-Mamba: neither branch nor loss. Same seeds as
+Tables~\ref{tab:full_traffic}--\ref{tab:full_other}; the three variants below the first four ran with seed 2021 on
+seven datasets (--: not run). Last column: datasets on which the variant is worse, with the $p$-value of a two-sided
+sign test.}
+\label{tab:ablation}
+\centering
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\linewidth}{!}{\input{tables/ablation}}
+\end{table*}
+
+\subsection{Why Do the Lags Help on Sensor Networks but Not on Traffic?}
+\label{sec:why}
+On the PEMS datasets the neighbours carry information that the window of a sensor does not: in a model-free
+diagnostic (Table~\ref{tab:time_step}), a ridge correction from the windows of the eight neighbours lowers the test MSE
+of a ridge forecaster from the sensor's own window by 28.4\% on PEMS08 and 31.2\% on PEMS04. \model{} uses this
+information where S-Mamba mixes its variables: on top of the loss, the branch lowers the MSE by 4.6--9.8\%, and its
+lags add 1.1--3.2\% on all four networks. In the development runs, the gain on PEMS did not depend on where in the scan
+the signal entered---$\mathbf{B}$, $\mathbf{C}$, $\boldsymbol{\Delta}$ or the variate token gave 7.1--8.3\%---but it
+did depend on training the branch jointly with S-Mamba: added to a frozen, trained S-Mamba, the same branch lowered the
+MSE on PEMS by 1.1\% on average instead of 8.5\% (Appendix~\ref{app:dev}). S-Mamba has to adapt to the lag signal for
+it to pay off, which a correction of the output cannot achieve. That random neighbours at their own peak lags are about
+as accurate as the ranked ones, and that adaptive kernels beat static ones on all four networks, points the same way:
+what matters is that each variable receives an aligned, input-dependent summary of a few lagged sources, not which
+sources exactly.
+
+Traffic is the one dataset on which \model{} raises the MSE. Its sensors are of the same kind as those of the PEMS
+datasets, but its step is one hour. Table~\ref{tab:time_step} repeats the diagnostic at both steps: on the training
+splits, 60\% of the selected neighbour pairs of PEMS08 and 77\% of those of PEMS04 peak at lag 0 at five minutes, but
+97\% at hourly steps, as on Traffic (98\%); congestion moves between neighbouring sensors within minutes, and an hourly
+step averages the lags away. At the hourly step, the neighbour correction fits the training data better (PEMS08:
+$-53.8\%$ against $-36.8\%$) and transfers worse to the test split ($-16.4\%$ against $-28.4\%$); on Traffic it lowers
+the training MSE by 22.1\% and the test MSE by 3.5\% only. Lags at zero are also common elsewhere (76\% of the selected
+pairs on Weather and Electricity, all pairs on Exchange), where the branch is level with S-Mamba trained with the loss;
+on Traffic, with 862 variables and almost no lag structure, the branch and its lags cost 12.3\% and 7.0\%. The
+validation data show the harm as well: the validation MSE of \model{} on Traffic is higher than that of S-Mamba at
+$H \ge 192$ (by 3.0--4.2\%), and that of the model without the loss at every horizon (by 1.0--1.8\%). A switch that
+drops the branch where the validation loss does not improve would remove this harm, but it would make the configuration
+dataset-dependent, and its counterpart in the development runs failed on Exchange, where validation and test disagreed
+(Appendix~\ref{app:dev}); we report Traffic as a limitation instead (Section~\ref{sec:future}).
+
+\begin{table}[pos=t]
+\caption{Lead--lag diagnostic at two time steps (the diagnostic of the DLT repository: ridge forecasts from a
+variable's own window, look-back 96, horizon 24, and a ridge correction from the windows of its $k = 8$ CCF neighbours
+of the training split). Peak $|\rho|$: mean absolute cross-correlation of the selected pairs at their peak; lag 0: share
+of the pairs that peak at lag 0; test, train: change of the MSE that the neighbour correction brings.}
+\label{tab:time_step}
+\centering
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{\input{tables/time_step}}
+\end{table}
+
+\subsection{Does the Gain Hold on Later, Unseen Months?}
+\label{sec:holdout}
+Two choices of the configuration---$\mathbf{B}$ as the shifted parameter and the learning rate of the branch---were
+made after test errors of the benchmark split had been seen (Section~\ref{sec:setup}, Appendix~\ref{app:dev}); the
+benchmark results are therefore not an independent test of them. The ETT holdout is, and Table~\ref{tab:holdout} gives
+it. \model{} lowers the MSE of S-Mamba on ETTh1, ETTh2 and ETTm2 by 1.7--1.8\% (34 of 36 runs; every horizon except
+ETTm2 at $H{=}720$, $+0.4\%$) and the MAE in all 16 settings. On ETTm1 its MSE is 2.3\% higher and none of the 12 runs
+is better, although its MAE is 0.4\% lower and its validation MSE 0.4\% below that of S-Mamba. The controls attribute
+the gain as on the benchmark split: S-Mamba trained with the loss improves on S-Mamba on all four datasets (46 of 48
+runs), the branch adds nothing to it on ETTh1 and ETTh2 and costs 0.5\% on ETTm2 and 3.6\% on ETTm1, of which the lags
+account for 2.3\%; on the other three datasets the lags are 0.1--0.5\% worse than lag 0. On ETTm1, the lagged relations
+of the training split did not carry over to the later months, and the validation split did not warn. With four
+datasets no sign test can reach $p < 0.05$; the holdout confirms the loss and, in MSE, the benchmark result on three of
+the four datasets, not the branch.
+
+\begin{table}[pos=t]
+\caption{Holdout: test MSE and MAE on the four months of the ETT data after the benchmark test split (trained on the
+benchmark training split, early-stopped on its validation split), mean of three seeds. S-Mamba + loss: S-Mamba trained
+with the loss of Eq.~\eqref{eq:lagloss}. Change: \model{} against S-Mamba (\%). The best results are in
+\best{bold red}.}
+\label{tab:holdout}
+\centering
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{\input{tables/holdout}}
+\end{table}
+
+\subsection{Can \model{} Benefit from Increasing Look-Back Length?}
 \label{sec:lookback}
 Fig.~\ref{fig:lookback} varies the look-back from 48 to 720 steps at $H = 96$ (seed 2021; the same five models with
 their official settings; the maximum lag of the branch stays 48; values in Table~\ref{tab:lookback},
@@ -221,18 +380,18 @@ also provides; this is one seed.
   \label{fig:lookback}
 \end{figure*}
 
-\subsection{Robustness to Noisy and Missing Inputs}
+\subsection{Is \model{} Robust to Noisy and Missing Inputs?}
 \label{sec:robustness}
-Fig.~\ref{fig:robustness} perturbs the test inputs of the trained models of the main comparison (seed 2021, all four
-horizons) without retraining: Gaussian noise with standard deviation 0.1--0.5 on the standardised scale, or a share of
-10--50\% of the input values set to zero, the training mean; every model of a setting receives the same perturbation
-(values in Table~\ref{tab:robustness}, Appendix~\ref{app:robustness}). Under noise, \model{} degrades like S-Mamba on
-ETTm1, ETTm2 and Weather (at 0.5: $+14.6\%$, $+20.0\%$ and $+14.5\%$ against $+14.9\%$, $+21.1\%$ and $+13.2\%$) and
-less on PEMS (PEMS08 at 0.3: $+52.7\%$ against $+75.5\%$; PEMS04 at 0.5: $+26.4\%$ against $+38.5\%$), so that its lead
-over S-Mamba grows with the noise there (PEMS08 from 12.1\% to 23.5\% at 0.3, PEMS04 from 9.0\% to 17.0\% at 0.5). It
-stays ahead at every noise level except Weather at 0.5 ($+0.1\%$). Without the loss the model behaves alike (PEMS08 at
-0.3: $+54.9\%$; PEMS04 at 0.5: $+28.4\%$): the signal pooled from eight neighbours damps the noise rather than amplifying
-it.
+Fig.~\ref{fig:robustness} perturbs the test inputs of the trained models of Tables~\ref{tab:full_traffic}--%
+\ref{tab:full_other} (seed 2021, all four horizons) without retraining: Gaussian noise with standard deviation 0.1--0.5
+on the standardised scale, or a share of 10--50\% of the input values set to zero, the training mean; every model of a
+setting receives the same perturbation (values in Table~\ref{tab:robustness}, Appendix~\ref{app:robustness}). Under
+noise, \model{} degrades like S-Mamba on ETTm1, ETTm2 and Weather (at 0.5: $+14.6\%$, $+20.0\%$ and $+14.5\%$ against
+$+14.9\%$, $+21.1\%$ and $+13.2\%$) and less on PEMS (PEMS08 at 0.3: $+52.7\%$ against $+75.5\%$; PEMS04 at 0.5:
+$+26.4\%$ against $+38.5\%$), so that its lead over S-Mamba grows with the noise there (PEMS08 from 12.1\% to 23.5\% at
+0.3, PEMS04 from 9.0\% to 17.0\% at 0.5). It stays ahead at every noise level except Weather at 0.5 ($+0.1\%$). Without
+the loss the model behaves alike (PEMS08 at 0.3: $+54.9\%$; PEMS04 at 0.5: $+28.4\%$): the signal pooled from eight
+neighbours damps the noise rather than amplifying it.
 
 With 10\% of the values missing, \model{} is ahead of S-Mamba everywhere (by 1.1--28.7\%), and with 30\% and 50\%
 everywhere except ETTm2 ($+2.9\%$ and $+4.8\%$). Under heavy masking, however, it degrades more than S-Mamba on ETTm2
@@ -249,7 +408,7 @@ less (PEMS04: $+316.7\%$): the fragility to heavily masked inputs comes with the
   \label{fig:robustness}
 \end{figure*}
 
-\subsection{Hyper-parameter Sensitivity}
+\subsection{How Sensitive Is \model{} to Its Hyper-parameters?}
 \label{sec:sensitivity}
 Table~\ref{tab:sensitivity} varies one setting at a time at $H = 96$ (three seeds) on ETTh2, ETTm1, Weather, PEMS04 and
 PEMS08. A larger loss weight helps: $\lambda = 0.9$ is better than the default 0.5 on all five datasets (by
@@ -269,46 +428,3 @@ at their defaults ($m$: width of $W_{\mathrm{q}}$ and $g_{\mathrm{B}}$). The bes
 \setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{\input{tables/sensitivity}}
 \end{table}
-
-\subsection{Case Study}
-\label{sec:case}
-Table~\ref{tab:case} and Fig.~\ref{fig:case} show one test window per dataset at $H = 96$ (seed 2021, the models of the
-main comparison). The shown variable is the target column (OT) on ETTm1, Electricity and Traffic; on PEMS04 and
-PEMS08 it is the sensor whose strongest neighbour on the training split peaks at a non-zero lag with the largest
-correlation, chosen before any forecast (sensors 241 and 8, whose neighbours 165 and 112 lead them by one step). The
-window was chosen after the forecasts: among every fourth test window, one in which \model{} beats S-Mamba and the model
-without the loss by at least 5\% on the shown variable and over all variables and in which the target moves, the one
-with the lowest error of \model{}; on Traffic, the window in which \model{} loses most against S-Mamba. The windows
-therefore illustrate the results of Table~\ref{tab:main}; they do not add evidence.
-
-On the two PEMS sensors, \model{} follows the target closely (MSE on the sensor 74.9\% and 61.3\% below that of
-S-Mamba). On PEMS04, the branch without the loss already captures most of this (0.0298 against S-Mamba's 0.0873); on
-PEMS08, it is no better than S-Mamba on this sensor (0.1270 against 0.1215) but better over all sensors of the window
-(0.1337 against 0.1931), and the loss adds the gain on the sensor (0.0470). On ETTm1 the model without the loss
-matches S-Mamba on the shown variable and the gain comes with the loss; on Electricity both parts contribute. On
-Traffic, \model{} is 41.5\% worse than S-Mamba over all lanes of the chosen window---the worst window by
-construction---while it is 1.2\% worse over the whole test split at this horizon.
-
-\begin{table*}[pos=t]
-\caption{Case study: scaled MSE of S-Mamba, \model{} without the loss and \model{} on the chosen test window ($H = 96$,
-seed 2021): on the shown variable (channel), over all variables of the window, and over the whole test split (equal to
-the final evaluation). PEMS04, PEMS08, ETTm1 and Electricity: windows chosen where \model{} is better; Traffic: the
-window where it loses most. The best result of each group is in \best{bold red}.}
-\label{tab:case}
-\centering
-\setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{\input{tables/case_study}}
-\end{table*}
-
-\begin{figure*}[pos=t]
-  \centering
-  \IfFileExists{figures/fig_case_study.pdf}{\includegraphics[width=\textwidth]{figures/fig_case_study.pdf}}{%
-  \fbox{\parbox{0.96\textwidth}{\centering\vspace{1.2em}\todo{forecasts of the case study: run
-  \texttt{python scripts/case\_study/case\_study.py} in the mambadlt repository (needs the saved test forecasts), then
-  \texttt{python figures/src/make\_figures.py ../mambadlt figures}}\vspace{1.2em}}}}
-  \IfFileExists{figures/fig_case_neighbours.pdf}{\\[4pt]\includegraphics[width=\textwidth]{figures/fig_case_neighbours.pdf}}{}
-  \caption{Case study (Table~\ref{tab:case}): the input window and the target (ground truth) of the shown variable
-  with the forecasts of S-Mamba, \model{} without the loss and \model{}, on the original scale (top); for the PEMS
-  sensors, the sensor beside its neighbour shifted by the peak lag, on the scaled data (bottom).}
-  \label{fig:case}
-\end{figure*}

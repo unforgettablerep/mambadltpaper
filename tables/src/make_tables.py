@@ -8,9 +8,11 @@ tests over the datasets, ratios), so the manuscript can be checked.
 
 datasets.tex           dataset statistics (counted on the data files; ETT holdout rows from
                        output/mechanism/holdout_checks.json)
-main_results.tex       13 datasets, MSE / MAE averaged over the four horizons: DLT-Mamba and S-Mamba run in our code
-                       base (paired, same seeds), the six baselines as published (S-Mamba paper, Tables 2-4), and the
-                       change of DLT-Mamba against our S-Mamba        output/ablation/final.tsv, assets/reported.json
+full_traffic.tex,      the three result tables of the S-Mamba paper (its Tables 2-4: Traffic and PEMS; ETT; Electricity,
+full_ett.tex,          Exchange, Weather and Solar-Energy), four horizons and Avg, twelve models: DLT-Mamba and S-Mamba
+full_other.tex         run in our code base (paired, same seeds), and the ten models of the S-Mamba paper as published
+                       there              output/ablation/final.tsv; tables/src/smamba_paper_tables.json (checked
+                                          against assets/reported.json)
 ablation.tex           one component at a time: change against DLT-Mamba per dataset   output/ablation/final.tsv
 holdout.tex            ETT holdout (the months after the benchmark test split), three seeds   output/ablation/final.tsv
 efficiency.tex         MSE, parameters, training time, memory and inference time in the efficiency setting of the
@@ -18,12 +20,12 @@ efficiency.tex         MSE, parameters, training time, memory and inference time
 sensitivity.tex        one setting of DLT-Mamba changed at a time, H = 96, three seeds   output/hyperparam/sensitivity.tsv
 case_study.tex         the test windows of the case study                                output/case_study/windows.tsv
 time_step.tex          lead-lag diagnostic at 5 minutes and 1 hour (PEMS, Traffic)       output/mechanism/time_step.json
-full.tex               per horizon: DLT-Mamba, our S-Mamba and the published S-Mamba     output/ablation/final.tsv
 lookback.tex           look-back 48 to 720 at H = 96, five models                         output/lookback/lookback.tsv
 robustness.tex         zero-shot Gaussian noise and missing values                        output/robustness/robustness.tsv
 baselines.tex          our runs of S-Mamba and the baselines against the published MSE    final.tsv, lookback.tsv
 """
 import collections
+import json
 import statistics
 import sys
 from pathlib import Path
@@ -124,44 +126,131 @@ for name, c, n, gran, split in DATASETS:
 lines += [r'\bottomrule', r'\end{tabular}']
 write('datasets.tex', lines)
 
-# ===================================================================================== main comparison (Avg)
-print('\n== main comparison: mean over the horizons')
+# ===================================================================================== full results (three tables)
+# The three result tables of the S-Mamba paper (its Tables 2-4: traffic-related, ETT, other datasets), four horizons and
+# Avg, with twelve models: DLT-Mamba and S-Mamba run in our code base (paired, same seeds) and the ten models of the
+# S-Mamba paper as published there (S-Mamba$^\dagger$ and nine baselines; tables/src/smamba_paper_tables.json). Avg of
+# our runs: the mean over the horizons of the seed means; Avg of the published models: the Avg row of the S-Mamba paper.
+print('\n== full results: twelve models, four horizons and Avg (the three tables of the S-Mamba paper)')
 print('datasets with three seeds:', THREE_SEEDS)
-cols = [('ours', 'sel_B_ll'), ('ours', 'smamba')] + [('pub', m) for m in PUBLISHED]
-firsts = collections.Counter()
-lines = [r'\begin{tabular}{l|cc|cc|cc|cc|cc|cc|cc|cc|cc}', r'\toprule',
-         r'Source & \multicolumn{4}{c|}{Our runs (paired)} & \multicolumn{12}{c|}{Published~\cite{wang2025smamba}} & '
-         r'\multicolumn{2}{c}{Change (\%)} \\',
-         r'\cmidrule(lr){2-5} \cmidrule(lr){6-17} \cmidrule(lr){18-19}',
-         'Models & ' + ' & '.join(r'\multicolumn{2}{c|}{' + (OURS if m == 'sel_B_ll' else ('S-Mamba' if src == 'ours' else PUB_NAME.get(m, m))) + '}'
-                                  for src, m in cols) + r' & \multicolumn{2}{c}{vs.\ S-Mamba (ours)} \\',
-         r'\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} '
-         r'\cmidrule(lr){12-13} \cmidrule(lr){14-15} \cmidrule(lr){16-17} \cmidrule(lr){18-19}',
-         'Metric & ' + ' & '.join(['MSE & MAE'] * (len(cols) + 1)) + r' \\', r'\midrule']
-changes = {}
-pub_lower = collections.Counter()
+PAPER = json.load(open(Path(__file__).resolve().parent / 'smamba_paper_tables.json'))
+PAPER_MODELS = PAPER['models']
+PAPER = PAPER['results']
+for m in PUBLISHED:                  # the transcription agrees with the published results held by the mambadlt repository
+    for ds in DS_ALL:
+        for h in [str(H) for H in horizons(ds)] + ['avg']:
+            ref = S.reported[m][ds]['Avg' if h == 'avg' else h]
+            assert list(ref) == PAPER[m][ds][h], (m, ds, h, ref, PAPER[m][ds][h])
+print(f'  transcription of the S-Mamba paper: {len(PAPER_MODELS)} models; the six held by the mambadlt repository agree '
+      'in every cell')
+FULL = [('ours', 'sel_B_ll'), ('ours', 'smamba')] + [('pub', m) for m in PAPER_MODELS]
+FULL_NAME = {('ours', 'sel_B_ll'): OURS, ('ours', 'smamba'): 'S-Mamba', ('pub', 'S_Mamba'): r'S-Mamba$^\dagger$'}
+FULL_TABLES = [('full_traffic.tex', ['Traffic', 'PEMS03', 'PEMS04', 'PEMS07', 'PEMS08']),
+               ('full_ett.tex', ['ETTm1', 'ETTm2', 'ETTh1', 'ETTh2']),
+               ('full_other.tex', ['ECL', 'Exchange', 'Weather', 'Solar'])]
+
+
+def label(k):
+    return FULL_NAME.get(k, PUB_NAME.get(k[1], k[1]))
+
+
+def full_value(k, ds, H):
+    """(MSE, MAE) of one model in one row of the full tables; H 'Avg' for the mean over the four horizons"""
+    src, m = k
+    if src == 'pub':
+        return tuple(PAPER[m][ds]['avg' if H == 'Avg' else str(H)])
+    if H == 'Avg':
+        return S.avg(STD, ds, m)
+    c = STD[(ds, H)][m]
+    return mean_of(c.values(), 'mse'), mean_of(c.values(), 'mae')
+
+
+def rank_of(vals, i, nd=3):
+    """rank of entry i at the displayed precision (1 + the number of strictly lower values)"""
+    r = [round(v, nd) for v in vals]
+    return 1 + sum(x < r[i] for x in r)
+
+
+places = collections.defaultdict(collections.Counter)      # (table, 'best'|'second', 'H'|'Avg') -> model -> count
+ranks = {}                                                  # (dataset, H, metric) -> rank of DLT-Mamba among the twelve
+NCOL = 2 + 2 * len(FULL)
+for name, datasets in FULL_TABLES:
+    lines = [r'\begin{tabular}{c|c|' + '|'.join(['cc'] * len(FULL)) + '}', r'\toprule',
+             r'\multicolumn{2}{c|}{Models} & ' + ' & '.join(
+                 r'\multicolumn{2}{c' + ('|' if i < len(FULL) - 1 else '') + '}{' + label(k) + '}' for i, k in enumerate(FULL)) + r' \\',
+             ' '.join(r'\cmidrule(lr){' + f'{3 + 2 * i}-{4 + 2 * i}' + '}' for i in range(len(FULL))),
+             r'\multicolumn{2}{c|}{Metric} & ' + ' & '.join(['MSE & MAE'] * len(FULL)) + r' \\', r'\midrule']
+    for di, ds in enumerate(datasets):
+        rows = []
+        for H in list(horizons(ds)) + ['Avg']:
+            vals = [full_value(k, ds, H) for k in FULL]
+            cells = []
+            for j, metric in enumerate(('MSE', 'MAE')):
+                col = marked([v[j] for v in vals])
+                cells.append(col)
+                for k, t in zip(FULL, col):
+                    for kind in ('best', 'second'):
+                        if t.startswith('\\' + kind + '{'):
+                            places[(name, kind, 'Avg' if H == 'Avg' else 'H')][k] += 1
+                ranks[(ds, H, metric)] = rank_of([v[j] for v in vals], 0)
+            rows.append(f' & {H} & ' + ' & '.join(f'{a} & {b}' for a, b in zip(*cells)) + r' \\')
+        lines.append(r'\multirow{5}{*}{\rotatebox{90}{' + star(ds) + '}}' + rows[0])
+        lines += rows[1:4] + [r'\cmidrule(lr){2-' + str(NCOL) + '}', rows[4]]
+        if di < len(datasets) - 1:
+            lines.append(r'\midrule')
+    lines += [r'\bottomrule', r'\end{tabular}']
+    write(name, lines)
+for name, datasets in FULL_TABLES:
+    for scope in ('H', 'Avg'):
+        n = len(datasets) * (4 if scope == 'H' else 1) * 2
+        print(f'  {name} {scope:3s} ({n} cells, MSE and MAE): best ' +
+              ', '.join(f'{label(k)} {c}' for k, c in places[(name, "best", scope)].most_common()) + '; second ' +
+              ', '.join(f'{label(k)} {c}' for k, c in places[(name, "second", scope)].most_common()))
+for scope in ('H', 'Avg'):
+    tot_b, tot_s = collections.Counter(), collections.Counter()
+    for name, _ in FULL_TABLES:
+        tot_b.update(places[(name, 'best', scope)])
+        tot_s.update(places[(name, 'second', scope)])
+    print(f'  all tables, {scope}: best ' + ', '.join(f'{label(k)} {c}' for k, c in tot_b.most_common()) +
+          '; second ' + ', '.join(f'{label(k)} {c}' for k, c in tot_s.most_common()))
+for metric in ('MSE', 'MAE'):
+    rk = collections.Counter(ranks[(ds, H, metric)] for ds in DS_ALL for H in horizons(ds))
+    ra = {ds: ranks[(ds, 'Avg', metric)] for ds in DS_ALL}
+    print(f'  rank of DLT-Mamba among the twelve, {metric}: horizons {dict(sorted(rk.items()))}; Avg per dataset {ra}')
+print('  Avg per dataset (MSE): the three lowest at the displayed precision; DLT-Mamba against the best other model')
 for ds in DS_ALL:
-    vals = [S.avg(STD, ds, m) if src == 'ours' else S.published(m, ds) for src, m in cols]
-    mse, mae = marked([v[0] if v else None for v in vals]), marked([v[1] if v else None for v in vals])
-    for (src, m), a, b in zip(cols, mse, mae):
-        firsts[(src, m)] += a.startswith('\\best') + b.startswith('\\best')
-    ch = S.ds_change(STD, ds, 'sel_B_ll', 'smamba')
-    changes[ds] = ch
-    ours, pub = vals[0], S.published('S_Mamba', ds)
-    pub_lower['mse'] += ours[0] < pub[0]
-    pub_lower['mae'] += ours[1] < pub[1]
-    lines.append(f'{star(ds)} & ' + ' & '.join(f'{a} & {b}' for a, b in zip(mse, mae)) + f' & {tpct(ch[0])} & {tpct(ch[1])} \\\\')
-    print(f'  {ds:9s} ours {ours[0]:.4f}/{ours[1]:.4f}  S-Mamba ours {vals[1][0]:.4f}/{vals[1][1]:.4f}  published {pub[0]:.4f}/{pub[1]:.4f}'
-          f'  change {pct(ch[0])} / {pct(ch[1])}')
+    for j, metric in enumerate(('MSE', 'MAE')):
+        vals = {k: full_value(k, ds, 'Avg')[j] for k in FULL}
+        order = sorted(FULL, key=lambda k: (round(vals[k], 3), vals[k]))
+        other = min((k for k in FULL if k != ('ours', 'sel_B_ll')), key=lambda k: vals[k])
+        pub = min((k for k in FULL if k[0] == 'pub'), key=lambda k: vals[k])
+        print(f'    {ds:9s} {metric}: ' + ', '.join(f'{label(k)} {vals[k]:.3f}' for k in order[:3]) +
+              f'; DLT-Mamba {vals[("ours", "sel_B_ll")]:.4f} vs best other {label(other)} {vals[other]:.4f} '
+              f'({pct(vals[("ours", "sel_B_ll")] / vals[other] - 1)}), vs best published {label(pub)} {vals[pub]:.3f} '
+              f'({pct(vals[("ours", "sel_B_ll")] / vals[pub] - 1)})')
+print('  our S-Mamba against the published S-Mamba (Avg row; MSE / MAE):')
+for ds in DS_ALL:
+    o, p = S.avg(STD, ds, 'smamba'), PAPER['S_Mamba'][ds]['avg']
+    q = S.published('S_Mamba', ds)
+    print(f'    {ds:9s} {pct(o[0] / p[0] - 1)} / {pct(o[1] / p[1] - 1)}   (against the mean of the published horizons: '
+          f'{pct(o[0] / q[0] - 1)} / {pct(o[1] / q[1] - 1)})')
+low = collections.Counter()
+for ds in DS_ALL:
+    o, p = S.avg(STD, ds, 'sel_B_ll'), PAPER['S_Mamba'][ds]['avg']
+    low['mse'] += round(o[0], 3) < p[0]
+    low['mse_eq'] += round(o[0], 3) == p[0]
+    low['mae'] += round(o[1], 3) < p[1]
+print(f'  DLT-Mamba Avg below the published S-Mamba at the displayed precision: MSE {low["mse"]}/13 (equal {low["mse_eq"]}), '
+      f'MAE {low["mae"]}/13')
+
+# paired comparison with our S-Mamba (same code, protocol and seeds)
+print('\n== paired comparison with S-Mamba (ours): mean over the horizons of the change on the shared seeds')
+changes = {ds: S.ds_change(STD, ds, 'sel_B_ll', 'smamba') for ds in DS_ALL}
+for ds in DS_ALL:
+    print(f'  {ds:9s} {pct(changes[ds][0])} / {pct(changes[ds][1])}')
 k_mse, n, p_mse = sign([changes[d][0] for d in DS_ALL])
 k_mae, _, p_mae = sign([changes[d][1] for d in DS_ALL])
-lines += [r'\midrule',
-          r'1\textsuperscript{st} Count & ' + ' & '.join(r'\multicolumn{2}{c|}{' + str(firsts[c]) + '}' for c in cols) +
-          f' & {k_mse}/{n} & {k_mae}/{n} \\\\', r'\bottomrule', r'\end{tabular}']
-write('main_results.tex', lines)
 print(f'  better than S-Mamba (ours): MSE {k_mse}/{n} (p {fp(p_mse)}), MAE {k_mae}/{n} (p {fp(p_mae)})')
-print('  1st count (MSE + MAE over the 13 datasets):', {f'{s}:{m}': c for (s, m), c in firsts.items()})
-print(f'  lower than the published S-Mamba: MSE {pub_lower["mse"]}/13, MAE {pub_lower["mae"]}/13')
 sets = [(ds, H) for ds in DS_ALL for H in horizons(ds)]
 better = [change(STD[s], 'sel_B_ll', 'smamba') for s in sets]
 print(f'  settings better (MSE): {sum(b[0] < 0 for b in better)} of {len(better)}; (MAE): {sum(b[1] < 0 for b in better)}')
@@ -176,14 +265,12 @@ rest = [changes[d] for d in DS_ALL if not d.startswith('PEMS') and d != 'Traffic
 print('  PEMS MSE change {:.1f}..{:.1f} %, MAE {:.1f}..{:.1f} %; other datasets (not Traffic) MSE {:.1f}..{:.1f} %, MAE {:.1f}..{:.1f} %'.format(
     100 * min(c[0] for c in pems), 100 * max(c[0] for c in pems), 100 * min(c[1] for c in pems), 100 * max(c[1] for c in pems),
     100 * min(c[0] for c in rest), 100 * max(c[0] for c in rest), 100 * min(c[1] for c in rest), 100 * max(c[1] for c in rest)))
+pems_runs = [STD[s]['sel_B_ll'][sd]['mse'] < STD[s]['smamba'][sd]['mse'] for s in sets if s[0].startswith('PEMS')
+             for sd in STD[s]['sel_B_ll'] if sd in STD[s]['smamba']]
+print(f'  PEMS runs better (MSE): {sum(pems_runs)} of {len(pems_runs)}')
 for H in horizons('Traffic'):
     c = change(STD[('Traffic', H)], 'sel_B_ll', 'smamba')
     print(f'  Traffic H={H}: {pct(c[0])} / {pct(c[1])}')
-# against the best published model per dataset (MSE)
-for ds in DS_ALL:
-    best_pub = min(PUBLISHED, key=lambda m: S.published(m, ds)[0])
-    print(f'  {ds}: best published MSE {best_pub} {S.published(best_pub, ds)[0]:.4f}; ours {S.avg(STD, ds, "sel_B_ll")[0]:.4f} '
-          f'({pct(S.avg(STD, ds, "sel_B_ll")[0] / S.published(best_pub, ds)[0] - 1)})')
 
 # ===================================================================================== controls (paired, every dataset)
 print('\n== controls on the benchmark split: per-dataset mean change, datasets better (sign test)')
@@ -370,40 +457,6 @@ for s in ('k', 'L', 'R', 'd'):
         if ds in ('Weather', 'PEMS08'):
             print(f'      seed std of these settings: up to {100 * max(std):.1f} % of the mean')
 
-# ===================================================================================== per horizon (appendix)
-print('\n== per horizon')
-FULL_COLS = [('pub', 'S_Mamba'), ('ours', 'smamba'), ('ours', 'sel_B_ll')]
-
-
-def full_block(datasets):
-    out = [r'\begin{tabular}[t]{c|c|cc|cc|cc|cc}', r'\toprule',
-           r'\multicolumn{2}{c|}{Models} & \multicolumn{2}{c|}{S-Mamba$^\dagger$} & \multicolumn{2}{c|}{S-Mamba} & '
-           r'\multicolumn{2}{c|}{' + OURS + r'} & \multicolumn{2}{c}{Change (\%)} \\',
-           r'\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10}',
-           r'\multicolumn{2}{c|}{Metric} & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\', r'\midrule']
-    for di, ds in enumerate(datasets):
-        rows = []
-        for H in list(horizons(ds)) + ['Avg']:
-            if H == 'Avg':
-                vals = [S.published('S_Mamba', ds), S.avg(STD, ds, 'smamba'), S.avg(STD, ds, 'sel_B_ll')]
-                ch = S.ds_change(STD, ds, 'sel_B_ll', 'smamba')
-            else:
-                c = STD[(ds, H)]
-                vals = [S.published('S_Mamba', ds, H)] + [(mean_of(c[a].values(), 'mse'), mean_of(c[a].values(), 'mae')) for a in ('smamba', 'sel_B_ll')]
-                ch = change(c, 'sel_B_ll', 'smamba')
-            mse, mae = marked([v[0] for v in vals], second=False), marked([v[1] for v in vals], second=False)
-            rows.append(f' & {H} & ' + ' & '.join(f'{a} & {b}' for a, b in zip(mse, mae)) + f' & {tpct(ch[0])} & {tpct(ch[1])} \\\\')
-        label = dsn(ds) + ('$^\\ast$' if ds in THREE_SEEDS else '')
-        out.append(r'\multirow{5}{*}{\rotatebox{90}{' + label + '}}' + rows[0])
-        out += rows[1:4] + [r'\cmidrule(lr){2-10}', rows[4]]
-        if di < len(datasets) - 1:
-            out.append(r'\midrule')
-    return out + [r'\bottomrule', r'\end{tabular}']
-
-
-lines = full_block(DS_ALL[:7]) + [r'\hspace{6pt}'] + full_block(DS_ALL[7:])
-write('full.tex', lines)
-
 # ===================================================================================== look-back (appendix)
 print('\n== look-back (H = 96, seed 2021)')
 LB = S.lookback()
@@ -556,7 +609,7 @@ for r in WIN:      # the whole-test MSE of the case-study runs against the final
         if ref:
             print(f"    {r['dataset']} {a}: case-study test MSE {r[f'{a}_mse_test']:.5f}, final evaluation {ref['mse']:.5f}")
 
-# ===================================================================================== time step (discussion)
+# ===================================================================================== time step (Section 5.6)
 print('\n== time step: lead-lag diagnostic at 5 minutes and 1 hour')
 TS = S.mechanism('time_step')
 lines = [r'\begin{tabular}{l|r|r|c|c|c|c}', r'\toprule',

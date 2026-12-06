@@ -103,22 +103,6 @@ settings run under both protocols, the test MSE moved by a median of $+0.3\%$ (m
 benchmark test splits, those splits are development data for these two choices; the ETT holdout of
 Section~\ref{sec:holdout} is the independent test.
 
-\section{Results per Forecast Length}
-\label{app:full}
-Table~\ref{tab:full} lists the MSE and MAE of \model{}, of S-Mamba re-run under the same protocol and of S-Mamba as
-published~\cite{wang2025smamba} for every dataset and forecast length.
-
-\begin{table*}[pos=p]
-\caption{Results per forecast length (look-back $T = 96$). S-Mamba$^\dagger$: as published~\cite{wang2025smamba};
-S-Mamba and \model{}: our runs under the same protocol, seed 2021, on the datasets marked $^\ast$ the mean of three
-seeds. Change: \model{} against our S-Mamba (\%, negative is better). The best result of each row and metric is in \best{bold
-red}.}
-\label{tab:full}
-\centering
-\setlength{\tabcolsep}{3pt}
-\adjustbox{max width=\textwidth, max totalheight=0.9\textheight}{\input{tables/full}}
-\end{table*}
-
 \section{Look-Back Study}
 \label{app:lookback}
 Table~\ref{tab:lookback} gives the values of Fig.~\ref{fig:lookback}.
@@ -138,7 +122,7 @@ The best result of each row and metric is in \best{bold red}, the second best is
 Table~\ref{tab:robustness} gives the values of Fig.~\ref{fig:robustness}.
 
 \begin{table*}[pos=t]
-\caption{Zero-shot robustness (seed 2021, the trained models of the main comparison): test MSE averaged over the four
+\caption{Zero-shot robustness (seed 2021, the trained models of Tables~\ref{tab:full_traffic}--\ref{tab:full_other}): test MSE averaged over the four
 forecast lengths with clean inputs, with Gaussian noise of standard deviation 0.1--0.5 added to the standardised
 inputs, and with a share of 10--50\% of the input values set to zero (the training mean). W/o loss: \model{} with
 $\lambda = 0$. Change: \model{} against S-Mamba (\%), MSE and MAE. The best MSE of each row is in \best{bold red}.}

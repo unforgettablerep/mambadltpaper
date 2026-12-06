@@ -1,25 +1,41 @@
-\section{Conclusion and Future Work}
+\section{Conclusion}
 \label{sec:conclusion}
-We have presented \model{}, which brings lagged cross-variable information into the selective scan of S-Mamba. A
-distributed-lag transfer branch summarises, for every variable, what a few neighbours chosen by lagged
+Cross-variable effects in multivariate time series arrive after a delay and spread over several steps, yet the
+selective scan of S-Mamba sees no lags. We have presented \model{}, which brings lagged cross-variable information into
+this scan. A distributed-lag transfer branch summarises, for every variable, what a few neighbours chosen by lagged
 cross-correlation sent over the last $L$ steps, through multi-lag kernels built from a shared lag basis with
 input-adaptive coefficients. The summary shifts the input matrix $\mathbf{B}$ of the scan at the token of the variable,
 through a gate that starts at zero, and a lag-aligned cross-variable loss penalises disagreements between the error of
 a variable and the lagged errors of its neighbours. With one configuration on all thirteen datasets of the S-Mamba
-benchmark, \model{} lowers the MSE of S-Mamba on twelve datasets and the MAE on all thirteen, for 0.4--1.2\% more
-parameters and 1.14--1.28 times the training time. The ablations separate two effects: the loss carries a broad gain
-of a few percent, and the branch with its lags carries the gain of 8.9--11.5\% on the four PEMS sensor networks, where
-the neighbours of a sensor carry information that its own window does not. On four later months of the ETT data that no
-development run used, the gain over S-Mamba holds on three of the four datasets.
+benchmark, \model{} lowers the MSE of S-Mamba, run under the same protocol, on twelve datasets and the MAE on all
+thirteen, for 0.4--1.2\% more parameters and 1.14--1.28 times the training time; among twelve models it has the lowest
+average MSE on five datasets and the lowest average MAE on nine. The ablations separate two effects: the loss carries a
+broad gain of a few percent, and the branch with its lags carries the gain of 8.9--11.5\% on the four PEMS sensor
+networks, where the neighbours of a sensor carry information that its own window does not. On four later months of the
+ETT data that no development run used, the gain over S-Mamba holds on three of the four datasets. Placed in the
+selection of the scan rather than added to the output, lagged neighbour information lets a Mamba forecaster use the
+delays with which variables affect each other, at little cost.
 
-The limitations point to the next steps. First, the branch is harmful where the lags are averaged away and the
-variables are many: on Traffic it raises the MSE by 11.0\%. A rule that keeps the branch quiet where the training split
-shows no lag structure, computed from the training data like the neighbours themselves rather than chosen per dataset,
-would remove this harm without a dataset-dependent configuration; the validation switch we tried in development did
-not (Appendix~\ref{app:dev}). Second, the scan of S-Mamba runs over variate tokens that already embed the whole
-window of every variable. Mamba forecasters that scan along time~\cite{ahamed2024timemachine,liang2024bimamba}, in
-which the state at a step sees the past only through the recurrence, are where lag-aligned inputs to the selection
-could add more information, and the shift of Eq.~\eqref{eq:selB} applies to them unchanged. Third, the loss makes the
-model more sensitive to heavily masked inputs on two datasets; training with masked windows, or a neighbour term that
-discounts missing sources, may remove this fragility. Finally, the neighbour selection costs $O(LC^2n)$ once and would
-need sampling or sketching of the cross-correlations for networks with many thousands of variables.
+\section{Future Work}
+\label{sec:future}
+The limitations of \model{} point to the next steps. First, the branch is harmful where the lags are averaged away and
+the variables are many: on Traffic it raises the MSE by 11.0\% (Section~\ref{sec:why}). A rule that keeps the branch
+quiet where the training split shows no lag structure, computed from the training data like the neighbours themselves
+rather than chosen per dataset, would remove this harm without a dataset-dependent configuration; the validation
+switch we tried in development did not (Appendix~\ref{app:dev}). Second, \model{} is one backbone: the
+lag-conditioned selection needs a selective scan over variate tokens, and we have not tested it in other state space
+forecasters. Mamba forecasters that scan along time~\cite{ahamed2024timemachine,liang2024bimamba}, in which the state at
+a step sees the past only through the recurrence, are where lag-aligned inputs to the selection could add more
+information, and the shift of Eq.~\eqref{eq:selB} applies to them unchanged. Third, the loss makes the model more
+sensitive to heavily masked inputs on ETTm2 and PEMS04 (Section~\ref{sec:robustness}); training with masked windows, or
+a neighbour term that discounts missing sources, may remove this fragility.
+
+The evidence also has gaps that more runs would close. Three seeds were run on five datasets only, and the look-back
+and robustness studies use one seed. The baselines other than S-Mamba are compared through their published results;
+our own runs of them, used in the efficiency and look-back studies, reproduce the published numbers on most settings,
+but DLinear was still improving after 20 epochs on Electricity and Traffic ($+6.7\%$ and $+7.1\%$ against the
+published MSE), and on PEMS08 at $H{=}96$ our runs of iTransformer and PatchTST are far above the published values
+($+119\%$ and $+41\%$), so the look-back comparison with them on PEMS08 says little (Appendix~\ref{app:baselines}).
+Finally, the memory overhead grows with the number of variables (1.6 times that of S-Mamba on the three largest
+datasets), and the neighbour selection costs $O(LC^2n)$ once; networks with many thousands of variables, where the
+reach of Mamba over many variates matters most, would need sampling or sketching of the cross-correlations.

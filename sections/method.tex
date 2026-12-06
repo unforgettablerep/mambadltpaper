@@ -1,15 +1,14 @@
 \section{Methodology}
 \label{sec:method}
 
-\subsection{Overview}
-\label{sec:overview}
-\model{} (Fig.~\ref{fig:arch}) consists of four parts. S-Mamba (Section~\ref{sec:smamba}) is kept with all of its
-components and settings. A distributed-lag transfer branch, \dltdyn{}, computes for every variable a \emph{lag signal}
-$z_i \in \R^T$ from the normalised windows of a few neighbours (Section~\ref{sec:branch}). A small network turns the
-lag signal into a shift of the input matrix $\mathbf{B}$ of the selective scan at the token of that variable, in every
-Mamba block (Section~\ref{sec:selection}). A lag-aligned cross-variable loss trains the model
-(Section~\ref{sec:loss}). The neighbours $\N(i)$ of every variable and their peak lags $d_{ij}$ are selected once from
-the training split (Section~\ref{sec:neighbours}); the branch and the loss use the same pairs.
+In this section, we present \model{}. Its overall architecture is shown in Fig.~\ref{fig:arch}; it consists of four
+parts. S-Mamba (Section~\ref{sec:smamba}) is kept with all of its components and settings. A distributed-lag transfer
+branch, \dltdyn{}, computes for every variable a \emph{lag signal} $z_i \in \R^T$ from the normalised windows of a few
+neighbours (Section~\ref{sec:branch}). A small network turns the lag signal into a shift of the input matrix
+$\mathbf{B}$ of the selective scan at the token of that variable, in every Mamba block (Section~\ref{sec:selection}).
+A lag-aligned cross-variable loss trains the model (Section~\ref{sec:loss}). The neighbours $\N(i)$ of every variable
+and their peak lags $d_{ij}$ are selected once from the training split (Section~\ref{sec:neighbours}); the branch and
+the loss use the same pairs.
 
 \begin{figure*}[pos=t]
   \centering
