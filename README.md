@@ -1,4 +1,4 @@
-# DLT-Mamba paper — draft v0.4
+# DLT-Mamba paper — draft v0.5
 
 Manuscript for **DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate Time Series Forecasting**, target
 journal *Neurocomputing*. DLT-Mamba keeps S-Mamba (Wang et al., *Is Mamba effective for time series forecasting?*,
@@ -7,18 +7,38 @@ lag signal shifts the input matrix B of the selective scan, plus a lag-aligned c
 (`sel_B_ll` in the code) on all thirteen datasets of the S-Mamba benchmark.
 
 Code and raw results live in the companion repository `unforgettablerep/mambadlt`; the tables and figures of this draft
-were generated from its commit `a04abd1` (6 December 2026; its result stores are those of `0a957b7`). The DLT study
-itself (code `unforgettablerep/DLT`, paper `unforgettablerep/dltpaper`) is a separate manuscript.
+were generated from its commit `a6e0b18` (6 December 2026). The DLT study itself (code `unforgettablerep/DLT`, paper
+`unforgettablerep/dltpaper`) is a separate manuscript.
 
-> **Status (2026-12-06).** v0.4 is **16 pages including the references** (`main.pdf`); the former appendices are
-> the supplementary material (`supplementary.pdf`, 4 pages, Sections S1–S4 and Tables S1–S4). It follows the writing
-> and layout of the S-Mamba paper: three full-result tables (Tables 3–5, as S-Mamba's Tables 2–4) with eleven models,
-> the four forecast lengths and their average; the sections of S-Mamba (Experiments with question-style analyses, then
-> Conclusion and Future Work). Everything marked **[TODO]** in red is pending: the figure of the visual comparison
-> (Fig. 2; its table is complete), the author information, the declarations, funding and the biographies. No number in
-> the draft is invented: every table except Table S1 is generated from the raw records of the mambadlt repository and
-> the published tables of the S-Mamba paper, and the numbers quoted in the text are printed by the generators or come
-> from the records listed under *Sources*.
+> **Status (2026-12-06).** v0.5 is **16 pages including the references** (`main.pdf`, about a sixth of the last column
+> free); the former appendices are the supplementary material (`supplementary.pdf`, 4 pages, Sections S1–S4 and Tables
+> S1–S5). It follows the writing and layout of the S-Mamba paper: three full-result tables (Tables 3–5, as S-Mamba's
+> Tables 2–4) with eleven models, the four forecast lengths and their average; the sections of S-Mamba (Experiments with
+> question-style analyses, then Conclusion and Future Work). Every result is in place, including the figure of the visual
+> comparison (Fig. 2); what is marked **[TODO]** in red is for the authors: the author information, the declarations,
+> funding and the biographies. No number in the draft is invented: every table except Table S1 is generated from the raw
+> records of the mambadlt repository and the published tables of the S-Mamba paper, and the numbers quoted in the text are
+> printed by the generators or come from the records listed under *Sources*.
+
+## Changes from v0.4
+- **Fig. 2, the visual comparison, drawn from the case-study series** (`output/case_study/series.tsv`, uploaded on 6
+  December with the 15 case-study passes run once more; they reproduce the earlier passes to six decimals, so Table 6 is
+  unchanged). Top: input, target and the forecasts of S-Mamba, DLT-Mamba without the loss and DLT-Mamba on the original
+  scale, one panel per dataset; bottom: the two PEMS sensors beside their neighbour shifted by one step (scaled), the
+  neighbour in the secondary ink and not in a model's colour, with one legend under the panels. Section 5.3 now says
+  what the figure shows: on PEMS08 S-Mamba and the model without the loss let the flow fall too far in the second half
+  of the horizon (mean error −10.2 % and −10.6 % of the range of the target), DLT-Mamba keeps its level (+1.5 %); on
+  PEMS04 S-Mamba stays above the falling flow (+9.6 %) (printed by `make_figures.py`). The draft footnote no longer
+  lists the figure as pending.
+- **Look-back over three seeds (Table S3, new).** DLT-Mamba and PatchTST also ran with seeds 2022 and 2023 at the five
+  look-backs on ETTm1 and Weather (`gpu_lookback_seeds`, 40 runs), where PatchTST was ahead by 0.1–1.9 % from 192 steps
+  with seed 2021. Over three seeds DLT-Mamba is lower in every seed at 48 and 96 steps (by 2.8–13.5 % on the mean); from
+  192 steps the two are level on ETTm1 (PatchTST lower at 192, DLT-Mamba at 336 and 720, each gap within the seed
+  standard deviation of one of the two) and PatchTST stays ahead on Weather (0.2–1.9 %; at 720 steps in every seed).
+  Section 5.8 says so in one sentence, Section S2 in a paragraph; Fig. 4 and Table S2 stay those of seed 2021. The new
+  table follows Table S2, so robustness is now Table S4 and the baselines Table S5.
+- `make_tables.py` writes `lookback_seeds.tex` (reader `Stores.lookback_seeds()` in `results.py`); the other tables are
+  unchanged.
 
 ## Changes from v0.3
 - **Tables 3–5 without our S-Mamba runs.** The three full-result tables list DLT-Mamba and the ten models of the S-Mamba
@@ -95,8 +115,10 @@ itself (code `unforgettablerep/DLT`, paper `unforgettablerep/dltpaper`) is a sep
   ETTh2 and ETTm2, +2.3 % on ETTm1; MAE lower in all 16 settings.
 - Cost (Table 7, Fig. 3): 1.14–1.28 times the training time of S-Mamba, 1.06–1.66 times its peak GPU memory, 0.4–1.2 %
   more parameters.
-- Look-back, robustness, sensitivity and the visual comparison (Figs. 2, 4, 5, Tables 6 and 11; values of Figs. 4
-  and 5 in Tables S2 and S3).
+- Look-back (Fig. 4, Tables S2 and S3): the lowest MSE of the five models at look-backs 48 and 96 on all four datasets;
+  from 192 steps PatchTST is ahead on Weather (three seeds) and level with DLT-Mamba on ETTm1 (three seeds), S-Mamba on
+  PEMS08 (one seed).
+- Robustness, sensitivity and the visual comparison (Figs. 2 and 5, Tables 6 and 11; values of Fig. 5 in Table S4).
 
 ## Journal format (Neurocomputing, Elsevier)
 - **Template:** Elsevier CAS double-column class `cas-dc` (TeX Live package `els-cas-templates`), as the S-Mamba
@@ -166,22 +188,21 @@ lengths of the seed means.
 |---|---|
 | Table 2 (datasets) | data files; ETT holdout rows `output/mechanism/holdout_checks.json` |
 | Tables 3–5 (full results), 8 (ablation), 10 (holdout) | `output/ablation/final.tsv`; published results `tables/src/smamba_paper_tables.json` (checked against `assets/reported.json`) |
-| Table 6, Fig. 2 (visual comparison) | `output/case_study/windows.tsv`; the figure needs `output/case_study/series.tsv` (pending) |
+| Table 6, Fig. 2 (visual comparison) | `output/case_study/windows.tsv`, `output/case_study/series.tsv` |
 | Table 7, Fig. 3 (efficiency) | `output/efficiency/efficiency.tsv` (MSE from `final.tsv`) |
 | Table 9 (time step) | `output/mechanism/time_step.json` |
 | Table 11 (sensitivity) | `output/hyperparam/sensitivity.tsv` |
-| Fig. 4, Table S2 (look-back) | `output/lookback/lookback.tsv` |
-| Fig. 5, Table S3 (robustness) | `output/robustness/robustness.tsv` |
-| Table S4 (baselines against published) | `final.tsv`, `lookback.tsv`, `assets/reported.json` |
+| Fig. 4, Table S2 (look-back, seed 2021) | `output/lookback/lookback.tsv` |
+| Table S3 (look-back of DLT-Mamba and PatchTST, seeds 2021–2023) | `output/lookback/lookback.tsv` |
+| Fig. 5, Table S4 (robustness) | `output/robustness/robustness.tsv` |
+| Table S5 (baselines against published) | `final.tsv`, `lookback.tsv`, `assets/reported.json` |
 | Table S1 and Section S1 (development) | **transcribed by hand** from `output/README.md` (sections "Stage 1 (CPU)", "GPU runs: where the branch enters", "GPU runs: B alone on all 13 datasets", "GPU runs: B alone at the backbone's rate", "Channel Mixup", "CPU check: the own-lag path and the lag-aligned cross-variable loss", "Code audit"), `output/ablation/gpu_rate.md`, `output/ablation/ownlag_lagloss.md` |
 | Lag structure quoted in the text | `output/mechanism/lag_structure.json` |
 
 ## Pending
-- **[TODO] Figure of the visual comparison (Fig. 2):** run `python scripts/case_study/case_study.py` in the mambadlt
-  repository on the machine with the saved test forecasts; it writes `output/case_study/series.tsv`. Then regenerate the
-  figures (command above); `figures/fig_case_study.pdf` and `figures/fig_case_neighbours.pdf` replace the placeholder
-  automatically, and the paper stays at 16 pages (checked with dummy figures of the same size).
 - **[TODO] Authors:** names, affiliations, ORCID, CRediT statement, declaration of generative AI use, competing
   interests, funding, repository URL in the data availability statement, biographies and photographs at acceptance.
-- **Optional, for the review:** more seeds for the look-back and robustness studies (one seed now) and for the three
-  ablations that ran on seven datasets with seed 2021 (random neighbours, static kernels, the signal in B, C and Δ).
+- **Optional, for the review:** more seeds for the robustness study (one seed now), for the look-back study beyond
+  DLT-Mamba and PatchTST on ETTm1 and Weather (three seeds now), and for the three ablations that ran on seven datasets
+  with seed 2021 (random neighbours, static kernels, the signal in B, C and Δ). Text added later (authors, funding) has
+  about a sixth of the last column of page 16.

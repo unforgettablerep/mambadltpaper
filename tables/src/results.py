@@ -130,6 +130,16 @@ class Stores:
                 out[(m.group(1), int(m.group(4)))][m.group(3)] = r
         return out
 
+    def lookback_seeds(self):
+        """{(dataset, look-back): {arm: {seed: row}}} at H = 96, every seed (seeds 2022 and 2023 ran for DLT-Mamba and
+        PatchTST on ETTm1 and Weather only)"""
+        out = collections.defaultdict(lambda: collections.defaultdict(dict))
+        for r in self.rows('output/lookback/lookback.tsv'):
+            m = re.match(r'(\w+?)_(\d+)_(.+)_sl(\d+)$', r['des'])
+            if r.get('status') == 'ok' and m:
+                out[(m.group(1), int(m.group(4)))][m.group(3)][r['seed']] = r
+        return out
+
     # ------------------------------------------------------------------ robustness
     def robustness(self):
         """{(dataset, kind, level): {arm: {H: row}}}; kind noise (std of Gaussian noise, 0 = clean) or mask (share of

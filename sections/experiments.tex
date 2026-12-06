@@ -175,10 +175,14 @@ they do not add evidence.
 On the two PEMS sensors, \model{} follows the target closely (MSE on the sensor 74.9\% and 61.3\% below that of
 S-Mamba). On PEMS04, the branch without the loss already captures most of this (0.0298 against S-Mamba's 0.0873); on
 PEMS08, it is no better than S-Mamba on this sensor (0.1270 against 0.1215) but better over all sensors of the window
-(0.1337 against 0.1931), and the loss adds the gain on the sensor (0.0470). On ETTm1 the model without the loss
-matches S-Mamba on the shown variable and the gain comes with the loss; on Electricity both parts contribute. On
-Traffic, \model{} is 41.5\% worse than S-Mamba over all lanes of the chosen window---the worst window by
-construction---while it is 1.2\% worse over the whole test split at this horizon.
+(0.1337 against 0.1931), and the loss adds the gain on the sensor (0.0470). In Fig.~\ref{fig:case}, S-Mamba and the
+model without the loss let the flow of the PEMS08 sensor fall too far in the second half of the horizon (mean error
+$-10.2\%$ and $-10.6\%$ of the range of the target), while \model{} keeps its level ($+1.5\%$); on PEMS04, S-Mamba stays
+above the falling flow ($+9.6\%$), which both models with the branch follow. The bottom row shows each sensor beside its
+neighbour, shifted by one step. On ETTm1 the model without the loss matches S-Mamba on the shown variable and the gain
+comes with the loss; on Electricity both parts contribute. On Traffic, \model{} is 41.5\% worse than S-Mamba over all
+lanes of the chosen window---the worst window by construction---while it is 1.2\% worse over the whole test split at
+this horizon.
 
 \begin{table*}[pos=t]
 \caption{Visual comparison: scaled MSE of S-Mamba, \model{} without the loss and \model{} on the chosen test window
@@ -363,11 +367,13 @@ Fig.~\ref{fig:lookback} varies the look-back from 48 to 720 steps at $H = 96$ (s
 their official settings; the maximum lag of the branch stays 48; values in Table~\sref{tab:lookback}). With look-backs
 of 48 and 96 steps, \model{} has the lowest MSE of the five models on all four datasets, 1.9--24.1\% below the next
 model (on PEMS08 24.1\% and 14.3\%). With longer look-backs PatchTST is best on ETTm1 and Weather, with \model{} second
-(0.1--1.9\% behind); on Electricity \model{} is still best at 192 steps, S-Mamba at 336 and iTransformer at 720
-(\model{} 2.6\% and 1.4\% behind); on PEMS08 S-Mamba is best from 192 steps on, and \model{} is 6.4--10.8\% behind it.
-Over the 20 settings, \model{} is best in nine and has the best mean rank (1.65; S-Mamba 2.35). It gains least from a
-longer look-back (PEMS08: 21.0\% lower MSE from 48 to 720 steps, S-Mamba 44.7\%), plausibly because its lag signal
-already brings in the recent past of the neighbours, which a long look-back also provides; this is one seed.
+(0.1--1.9\% behind); over three seeds of both models (Table~\sref{tab:lookback_seeds}), the two are level on ETTm1,
+while PatchTST stays ahead on Weather (by 0.2--1.9\%). On Electricity \model{} is still best at 192 steps, S-Mamba at
+336 and iTransformer at 720 (\model{} 2.6\% and 1.4\% behind); on PEMS08 S-Mamba is best from 192 steps on, and \model{}
+is 6.4--10.8\% behind it. Over the 20 settings, \model{} is best in nine and has the best mean rank (1.65; S-Mamba
+2.35). It gains least from a longer look-back (PEMS08: 21.0\% lower MSE from 48 to 720 steps, S-Mamba 44.7\%), plausibly
+because its lag signal already brings in the recent past of the neighbours, which a long look-back also provides; this
+is one seed.
 
 \begin{figure*}[pos=t]
   \centering

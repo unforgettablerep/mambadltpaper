@@ -14,11 +14,13 @@ fig_efficiency       bubble chart as Figure 5 of the S-Mamba paper: test MSE aga
 fig_lookback         test MSE (logarithmic axis) against the look-back, H = 96, one panel per dataset
 fig_robustness       test MSE (mean over the horizons) under Gaussian noise and missing values, zero-shot
 fig_case_study       the forecasts of the case study (one test window per dataset, original scale) and
-fig_case_neighbours  the PEMS sensors of the case study beside their neighbour shifted by its lag (scaled); both drawn
+fig_case_neighbours  the PEMS sensors of the case study beside their neighbour shifted by its lag (scaled; the
+                     neighbour in the secondary ink, as it is a measured series and not a model); both drawn
                      from output/case_study/series.tsv, which scripts/case_study/case_study.py writes from the saved
                      forecasts (skipped until it exists; --series draws from another file, e.g. for a test)
 """
 import math
+import statistics
 import sys
 from pathlib import Path
 
@@ -260,6 +262,14 @@ else:
         c = curves(rows, 'forecast')
         truth = c['input'] + c['target']
         ax.plot([t for t, _ in truth], [v for _, v in truth], color=INK, linewidth=0.9, zorder=2)
+        # the bias of each forecast in the two halves of the horizon, in % of the range of the target (quoted in the text)
+        tgt = dict(c['target'])
+        rng = max(tgt.values()) - min(tgt.values())
+        half = len(tgt) // 2
+        print(f'case study {key[0]}-{key[1]}, channel {rows[0]["channel"]}: mean error (forecast - target) in % of the range '
+              f'of the target, first / second half of the horizon: ' + ', '.join(
+                  f'{label(a)} {100 * statistics.mean(v - tgt[t] for t, v in c[a][:half]) / rng:+.1f} / '
+                  f'{100 * statistics.mean(v - tgt[t] for t, v in c[a][half:]) / rng:+.1f}' for a in CS_ARMS))
         for z, a in enumerate(CS_ARMS):
             name, col, marker, ls = MODELS[a]
             ax.plot([t for t, _ in c[a]], [v for _, v in c[a]], color=col, linewidth=1.1, linestyle=ls, zorder=3 + z)
@@ -278,20 +288,23 @@ else:
 
     nb_keys = [k for k in keys if any(r['panel'] == 'neighbour' for r in SER[k])]
     if nb_keys:
-        fig, axes = plt.subplots(1, len(nb_keys), figsize=(3.5, 1.75) if len(nb_keys) == 1 else (7.1, 1.85), squeeze=False)
+        # the neighbour is a measured series, not a model: drawn in the secondary ink (dashed), not in a model's colour
+        fig, axes = plt.subplots(1, len(nb_keys), figsize=(3.5, 2.0) if len(nb_keys) == 1 else (7.1, 2.0), squeeze=False)
         for ax, key in zip(axes[0], nb_keys):
             rows = [r for r in SER[key] if r['panel'] == 'neighbour']
             c = curves(rows, 'neighbour')
             r0 = rows[0]
-            ax.plot([t for t, _ in c['sensor']], [v for _, v in c['sensor']], color=INK, linewidth=1.0,
-                    label=f'sensor {r0["channel"]}')
-            ax.plot([t for t, _ in c['neighbour']], [v for _, v in c['neighbour']], color=MODELS['sel_B_ll'][1], linewidth=1.0,
-                    linestyle='--', label=f'sensor {r0["neighbour"]}, shifted by {r0["lag"]}')
-            ax.axvline(-0.5, color=INK2, linewidth=0.6)
-            ax.set_title(f'{dsn(key[0])}: lag {r0["lag"]}, $|\\rho|$ = {float(r0["ccf"]):.2f}')
+            ax.plot([t for t, _ in c['neighbour']], [v for _, v in c['neighbour']], color=INK2, linewidth=1.0, linestyle='--', zorder=2)
+            ax.plot([t for t, _ in c['sensor']], [v for _, v in c['sensor']], color=INK, linewidth=0.9, zorder=3)
+            ax.axvline(-0.5, color=INK2, linewidth=0.6, zorder=1)
+            ax.set_title(f'{dsn(key[0])}: sensor {r0["channel"]}, neighbour {r0["neighbour"]} '
+                         f'(lag {r0["lag"]}, $|\\rho|$ = {float(r0["ccf"]):.2f})')
             ax.set_xlabel('step', fontsize=7.5, labelpad=1.5)
-            ax.legend(frameon=False, fontsize=6.5, loc='upper left', handlelength=2.2)
             style(ax)
         axes[0][0].set_ylabel('scaled value')
-        fig.tight_layout(w_pad=0.8)
+        handles = [Line2D([], [], color=INK, linewidth=0.9, label='sensor'),
+                   Line2D([], [], color=INK2, linewidth=1.0, linestyle='--', label='neighbour, shifted by its lag')]
+        fig.legend(handles=handles, loc='lower center', ncol=len(handles), frameon=False, bbox_to_anchor=(0.5, 0.0),
+                   handlelength=3.0, columnspacing=1.6)
+        fig.tight_layout(rect=(0, 0.1, 1, 1), w_pad=0.8)
         save(fig, 'fig_case_neighbours')

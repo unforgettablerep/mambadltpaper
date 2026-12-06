@@ -21,6 +21,7 @@ sensitivity.tex        one setting of DLT-Mamba changed at a time, H = 96, three
 case_study.tex         the test windows of the case study                                output/case_study/windows.tsv
 time_step.tex          lead-lag diagnostic at 5 minutes and 1 hour (PEMS, Traffic)       output/mechanism/time_step.json
 lookback.tex           look-back 48 to 720 at H = 96, five models                         output/lookback/lookback.tsv
+lookback_seeds.tex     the same for DLT-Mamba and PatchTST over three seeds (ETTm1, Weather)   output/lookback/lookback.tsv
 robustness.tex         zero-shot Gaussian noise and missing values                        output/robustness/robustness.tsv
 baselines.tex          our runs of S-Mamba and the baselines against the published MSE    final.tsv, lookback.tsv
 """
@@ -495,6 +496,36 @@ for T in sorted({T for _, T in LB}):
 for ds in LB_DS:
     Ts = sorted(T for d, T in LB if d == ds)
     print(f'  {ds} {Ts[0]}->{Ts[-1]}: ' + ', '.join(f'{a} {pct(LB[(ds, Ts[-1])][a]["mse"] / LB[(ds, Ts[0])][a]["mse"] - 1)}' for a in COMPARED))
+
+# ----------------------------------------------------------------------------- look-back over three seeds (appendix)
+# DLT-Mamba and PatchTST, the two closest at the long look-backs on ETTm1 and Weather, also ran with seeds 2022 and 2023.
+print('\n== look-back over the seeds (H = 96)')
+LBS = S.lookback_seeds()
+SEED_CELLS = sorted([k for k, c in LBS.items() if sum(len(c.get(a, {})) > 1 for a in COMPARED) > 1],
+                    key=lambda k: (DS_ALL.index(k[0]), k[1]))
+SEED_ARMS = [a for a in COMPARED if all(len(LBS[k].get(a, {})) > 1 for k in SEED_CELLS)]
+assert SEED_ARMS == ['sel_B_ll', 'patchtst'], SEED_ARMS
+lines = [r'\begin{tabular}{c|c|cc|c|c}', r'\toprule',
+         r' & & \multicolumn{2}{c|}{MSE (mean $\pm$ std)} & & \\', r'\cmidrule(lr){3-4}',
+         r'Dataset & $T$ & ' + OURS + r' & PatchTST & Change & Lower \\', r'\midrule']
+seed_ds = [d for d in DS_ALL if any(k[0] == d for k in SEED_CELLS)]
+for di, ds in enumerate(seed_ds):
+    Ts = [T for d, T in SEED_CELLS if d == ds]
+    for ti, T in enumerate(Ts):
+        a, b = (LBS[(ds, T)][x] for x in SEED_ARMS)
+        seeds = sorted(set(a) & set(b))
+        ma, mb = (statistics.mean(c[s]['mse'] for s in seeds) for c in (a, b))
+        sa, sb = (statistics.stdev(c[s]['mse'] for s in seeds) for c in (a, b))
+        ca, cb = marked([ma, mb], nd=4, second=False)
+        lower = sum(a[s]['mse'] < b[s]['mse'] for s in seeds)
+        head = r'\multirow{' + str(len(Ts)) + '}{*}{' + dsn(ds) + '}' if ti == 0 else ''
+        lines.append(f'{head} & {T} & {ca} $\\pm$ {sa:.4f} & {cb} $\\pm$ {sb:.4f} & {tpct(ma / mb - 1)} & {lower}/{len(seeds)} \\\\')
+        print(f'  {ds}-{T}: DLT-Mamba {ma:.4f} +- {sa:.4f}, PatchTST {mb:.4f} +- {sb:.4f} (seeds {seeds}): {pct(ma / mb - 1)}, '
+              f'DLT-Mamba lower in {lower}/{len(seeds)} seeds; seed 2021 alone {pct(a[SEED]["mse"] / b[SEED]["mse"] - 1)}')
+    if di < len(seed_ds) - 1:
+        lines.append(r'\midrule')
+lines += [r'\bottomrule', r'\end{tabular}']
+write('lookback_seeds.tex', lines)
 
 # ===================================================================================== robustness (appendix)
 print('\n== robustness (zero-shot, seed 2021)')
