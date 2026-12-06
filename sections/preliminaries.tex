@@ -1,0 +1,62 @@
+\section{Preliminaries}
+\label{sec:prelim}
+
+\subsection{Problem Statement}
+\label{sec:problem}
+Given a look-back window $X = [x_1, \ldots, x_C]^\top \in \R^{C \times T}$ of $C$ variables, where $x_i \in \R^T$ is
+the history of variable $i$, multivariate forecasting predicts the next $H$ steps $Y = [y_1, \ldots, y_C]^\top \in
+\R^{C \times H}$. We write $x_i(t)$ for the value of variable $i$ at position $t \in \{1, \ldots, T\}$ of the window
+and $\varepsilon_i(t) = \hat{y}_i(t) - y_i(t)$, $t \in \{1, \ldots, H\}$, for the forecast error. Throughout the
+paper, $T = 96$ and $H \in \{96, 192, 336, 720\}$ ($H \in \{12, 24, 48, 96\}$ on the PEMS datasets), the setting of
+the S-Mamba benchmark~\cite{wang2025smamba}; Section~\ref{sec:lookback} varies $T$.
+
+\subsection{Instance Normalisation}
+\label{sec:revin}
+Forecasters of this benchmark remove the level and scale of every window~\cite{kim2022revin}: with $\mu_i$ and
+$\sigma_i$ the mean and standard deviation of $x_i$, the model sees $\xt_i = (x_i - \mu_i)/\sigma_i$, and a forecast
+made on this scale is mapped back with $\sigma_i$ and $\mu_i$. All windows and signals below are on this normalised
+scale.
+
+\subsection{Selective State Space Models and S-Mamba}
+\label{sec:smamba}
+A Mamba block~\cite{gu2023mamba} maps a sequence of tokens to a sequence of the same length. It projects the token at
+position $l$ to an input $v_l \in \R^{d_{\mathrm{inner}}}$ (a linear map, a short causal convolution and a SiLU) and,
+from $v_l$, to the selection parameters $\mathbf{B}_l, \mathbf{C}_l \in \R^{d_{\mathrm{state}}}$ and the step sizes
+$\boldsymbol{\Delta}_l \in \R^{d_{\mathrm{inner}}}$ (through a softplus). For every channel of $v$, with its own
+$d_{\mathrm{state}}$ states and a learned diagonal state matrix $\mathbf{A}$, the selective scan
+\begin{equation}
+  h_l = \exp(\boldsymbol{\Delta}_l \mathbf{A})\, h_{l-1} + \boldsymbol{\Delta}_l\, \mathbf{B}_l\, v_l , \qquad
+  o_l = \mathbf{C}_l^{\top} h_l + \mathbf{D}\, v_l
+  \label{eq:ssm}
+\end{equation}
+runs over the positions, and the output is gated and projected back to the width of the token. Because
+$\mathbf{B}_l$, $\mathbf{C}_l$ and $\boldsymbol{\Delta}_l$ depend on the token, the block selects what each position
+writes into the state ($\mathbf{B}_l$), what it reads from it ($\mathbf{C}_l$) and how far the state moves at $l$
+($\boldsymbol{\Delta}_l$); the scan is computed by a hardware-aware CUDA kernel in time linear in the length of the
+sequence.
+
+S-Mamba~\cite{wang2025smamba} applies this machinery to the variables. It embeds the normalised window of every
+variable as one token, $u_i = W_{\mathrm{e}}\xt_i \in \R^{d_{\mathrm{model}}}$, adds the time features as further
+tokens, and passes the token sequence through layers of a bidirectional Mamba block---one block scans the tokens in
+order, a second in reverse order, and their outputs are added to the input and normalised---followed by a feed-forward
+network applied to every token, which processes the temporal information within the token. A linear head maps every
+variate token to its forecast. Over variate tokens,
+Eq.~\eqref{eq:ssm} is the cross-variable step of S-Mamba: $\mathbf{B}_l$ decides what variable $l$ writes into the
+state that the following variables read, and the reverse block does the same in the other direction. Each token is
+the embedding of a whole window; nothing in the scan relates the time steps of one variable to those of another.
+
+\subsection{Distributed-Lag Models}
+\label{sec:dlm}
+In a distributed-lag regression~\cite{almon1965,box2015}, the effect of a regressor $x_j$ on a response $y_i$ is a
+whole lag profile,
+\begin{equation}
+  y_i(t) = \sum_{j} \sum_{\tau = 0}^{L} \beta_{ij}(\tau)\, x_j(t - \tau) + e_i(t) ,
+  \label{eq:dl}
+\end{equation}
+rather than a single coefficient. Because adjacent lags are strongly correlated, the profile is usually constrained to
+a low-dimensional family: Almon~\cite{almon1965} writes $\beta_{ij}(\tau) = \sum_{r=1}^{R} a_{ijr}\, p_r(\tau)$ with
+polynomials $p_r$ of low degree, and distributed-lag non-linear models use spline cross-bases over predictor and
+lag~\cite{gasparrini2010dlnm}. With all pairs and free profiles, Eq.~\eqref{eq:dl} has $C^2(L{+}1)$ coefficients,
+which is why it has been used for a few variables at a time. The branch of \model{} (Section~\ref{sec:branch}) keeps
+the lag profile, learns the basis from data, shares it across pairs, restricts each target to a few sources and lets
+the coefficients depend on the input window.

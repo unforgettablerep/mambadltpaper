@@ -1,0 +1,31 @@
+\begin{tabular}{c|c|cc|cc|cc|cc|cc}
+\toprule
+\multicolumn{2}{c|}{Models} & \multicolumn{2}{c|}{\textbf{\model{}}} & \multicolumn{2}{c|}{S-Mamba} & \multicolumn{2}{c|}{iTransformer} & \multicolumn{2}{c|}{PatchTST} & \multicolumn{2}{c}{DLinear} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10} \cmidrule(lr){11-12}
+\multicolumn{2}{c|}{Look-back} & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{ETTm1}} & 48 & \best{0.428} & \best{0.405} & \second{0.439} & \second{0.417} & 0.475 & 0.430 & 0.459 & 0.422 & 0.503 & 0.449 \\
+ & 96 & \best{0.322} & \best{0.358} & \second{0.332} & \second{0.368} & 0.342 & 0.376 & 0.338 & 0.375 & 0.345 & 0.373 \\
+ & 192 & \second{0.298} & 0.348 & 0.306 & 0.358 & 0.304 & 0.354 & \best{0.293} & \best{0.344} & 0.306 & \second{0.345} \\
+ & 336 & \second{0.297} & 0.350 & 0.301 & 0.356 & 0.302 & 0.357 & \best{0.296} & \second{0.346} & 0.300 & \best{0.345} \\
+ & 720 & \second{0.299} & 0.355 & 0.308 & 0.365 & 0.318 & 0.371 & \best{0.297} & \second{0.354} & 0.306 & \best{0.349} \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{Weather}} & 48 & \best{0.179} & \best{0.217} & \second{0.187} & \second{0.225} & 0.205 & 0.236 & 0.207 & 0.243 & 0.235 & 0.314 \\
+ & 96 & \best{0.163} & \best{0.204} & \second{0.168} & \second{0.210} & 0.173 & 0.213 & 0.175 & 0.216 & 0.196 & 0.255 \\
+ & 192 & \second{0.158} & \second{0.203} & 0.160 & 0.206 & 0.170 & 0.214 & \best{0.157} & \best{0.201} & 0.185 & 0.246 \\
+ & 336 & \best{0.155} & \best{0.203} & \second{0.157} & 0.207 & 0.163 & 0.211 & \best{0.155} & \second{0.205} & 0.176 & 0.239 \\
+ & 720 & \best{0.156} & \best{0.206} & \second{0.161} & 0.214 & 0.175 & 0.228 & \best{0.156} & \second{0.210} & 0.169 & 0.228 \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{Electricity}} & 48 & \best{0.148} & \best{0.243} & \second{0.155} & \second{0.250} & 0.178 & 0.262 & 0.232 & 0.306 & 0.269 & 0.346 \\
+ & 96 & \best{0.136} & \best{0.230} & \second{0.139} & \second{0.235} & 0.148 & 0.240 & 0.180 & 0.273 & 0.210 & 0.301 \\
+ & 192 & \best{0.131} & \best{0.225} & \second{0.135} & 0.231 & \second{0.135} & \second{0.230} & 0.144 & 0.245 & 0.163 & 0.264 \\
+ & 336 & 0.136 & \second{0.229} & \best{0.132} & \best{0.228} & \second{0.133} & \best{0.228} & 0.138 & 0.242 & 0.147 & 0.248 \\
+ & 720 & 0.135 & \best{0.229} & \second{0.134} & \second{0.232} & \best{0.133} & \best{0.229} & 0.136 & 0.240 & 0.137 & 0.237 \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{PEMS08}} & 48 & \best{0.245} & \best{0.321} & \second{0.322} & \second{0.371} & 0.555 & 0.515 & 0.952 & 0.708 & 0.700 & 0.611 \\
+ & 96 & \best{0.237} & \best{0.284} & \second{0.277} & \second{0.323} & 0.484 & 0.458 & 0.576 & 0.541 & 0.672 & 0.564 \\
+ & 192 & \second{0.197} & \best{0.243} & \best{0.185} & \second{0.249} & 0.365 & 0.376 & 0.308 & 0.347 & 0.559 & 0.487 \\
+ & 336 & \second{0.171} & \second{0.219} & \best{0.155} & \best{0.208} & 0.527 & 0.491 & 0.219 & 0.274 & 0.339 & 0.340 \\
+ & 720 & \second{0.193} & \second{0.237} & \best{0.178} & \best{0.215} & 0.273 & 0.297 & 0.223 & 0.264 & 0.330 & 0.330 \\
+\bottomrule
+\end{tabular}

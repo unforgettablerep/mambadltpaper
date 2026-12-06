@@ -1,0 +1,67 @@
+\section{Introduction}
+\label{sec:intro}
+
+Multivariate time series forecasting (MTSF) predicts the future of several interacting variables---traffic flows
+measured by neighbouring road sensors, the load of an electricity network, or the meteorological quantities recorded
+at one station. \emph{Channel-independent} models forecast each variable from its own history with shared
+weights~\cite{zeng2023dlinear,li2023rlinear,nie2023patchtst,das2023tide} and are strong on the standard long-term
+benchmarks; \emph{channel-dependent} models also exchange information between
+variables~\cite{zhang2023crossformer,liu2024itransformer,qiu2025duet,hu2025timefilter,wu2020mtgnn}. Among the latter,
+S-Mamba~\cite{wang2025smamba} embeds the window of each variable as one token and mixes the tokens with bidirectional
+Mamba layers~\cite{gu2023mamba}, whose selective scan costs time linear in the number of variables; on thirteen public
+datasets it matches or beats Transformer-based channel-dependent models at a lower cost. Recent analyses show that
+channel-dependent models gain most where the variables are strongly coupled~\cite{abdelmalak2025bias,wu2026chameleon},
+so how the coupling is represented matters.
+
+In physical and engineered systems, cross-variable effects are \emph{lagged} and \emph{distributed}: congestion
+upstream reaches a downstream sensor minutes later, and a change in one quantity affects another gradually over
+several steps~\cite{liu2025lagts}. On the PEMS08 road network, for instance, 40\% of the neighbour pairs selected by
+lagged cross-correlation on the training split peak at a non-zero lag, most of them at one to three five-minute steps
+(Section~\ref{sec:disc_traffic}). Econometrics describes such effects with distributed-lag and transfer-function
+models~\cite{almon1965,box2015}, in which the response of a target to a source is a whole lag profile rather than one
+coefficient.
+
+The selective scan of S-Mamba does not see these lags. It runs over the variate tokens, so the state that one variable
+writes and the next one reads mixes whole windows with token-dependent weights; which part of a source's window
+matters for a target, and after which delay, is left to the embedding of each token. Lag-aware models in other
+architectures shift each source by one leading
+step~\cite{zhao2024lift,feng2025tlgnn,feng2026dtlgsl,sun2025mrlcda}, convolve it with a few-tap
+kernel~\cite{zhou2025crosslinear,wu2025millgnn}, or attend over all time--variable
+tokens~\cite{ha2024tivat,kim2024dlformer}, and a lag-aware branch can be added to the forecast of any backbone. For a
+strong channel-dependent backbone, however, the output is the wrong place: in our development runs, the correction of a
+distributed-lag branch added to the forecast of S-Mamba raised its MSE by 4.3--24.3\% on ETTh1, ETTh2 and Exchange,
+and on the PEMS datasets it kept about a third of the gain that the same signal brought inside the scan
+(Appendix~\ref{app:dev}).
+
+We therefore let the lag signal act inside the backbone, on the step that mixes the variables. \model{} keeps S-Mamba
+and adds a distributed-lag transfer (\dlt) branch: every variable receives, from each of $k$ neighbours chosen once by
+lagged cross-correlation on the training split, the neighbour's normalised window passed through a pair-specific kernel
+over $L{+}1$ lags; the kernels are built from a shared, learnable lag basis with input-adaptive coefficients. The
+resulting lag signal shifts the input matrix $\mathbf{B}$ of the selective scan at the token of that variable, through
+a gate that starts at zero, so that the model starts as S-Mamba. A lag-aligned cross-variable loss, which restricts the
+cross-variable loss of CvLoss~\cite{ding2026cvloss} to the neighbours of the branch and aligns each pair at its lag,
+completes the method. Our contributions are:
+\begin{itemize}
+  \item \emph{Lag-conditioned selection.} A lag signal from per-pair multi-lag kernels shifts the input matrix of the
+        selective scan over variate tokens, so that lag information decides how a variable is written into the state
+        from which the other variables are forecast, instead of correcting the output. Shared by all layers and both
+        scan directions, bias-free and zero-initialised, it adds 0.4--1.2\% to the parameters of S-Mamba and keeps the
+        CUDA kernel of the scan.
+  \item \emph{A lag-aligned cross-variable loss} that penalises disagreements between the error of a variable and the
+        lagged errors of its sources, i.e.\ the error of the forecast of their lagged difference.
+  \item \emph{One configuration for all thirteen datasets} of the S-Mamba benchmark, evaluated against S-Mamba re-run
+        under the same protocol, with an ablation of every component, an independent test on later months of the ETT
+        data that no development run used, and studies of cost, look-back, robustness, sensitivity and individual
+        forecasts.
+\end{itemize}
+
+With one configuration, \model{} lowers the MSE of S-Mamba on twelve of the thirteen datasets ($p = 0.003$) and the
+MAE on all thirteen. On the four PEMS traffic networks the MSE falls by 8.9--11.5\%, and \model{} has the lowest MSE
+of all compared models on three of them. The ablation attributes the broad gain of 1--3\% elsewhere to the loss and
+the gain on the sensor networks to the branch and its lags. Traffic, whose hourly step averages the lags away, is the
+one dataset on which the MSE rises (by 11.0\%), while its MAE falls.
+
+The rest of the paper is organised as follows. Section~\ref{sec:related} reviews related work,
+Section~\ref{sec:prelim} introduces the problem, selective state space models and distributed-lag models,
+Section~\ref{sec:method} presents \model, Section~\ref{sec:exp} reports experiments, Section~\ref{sec:discussion}
+discusses why and where the method works and its limitations, and Section~\ref{sec:conclusion} concludes.

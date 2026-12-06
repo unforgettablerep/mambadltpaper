@@ -1,0 +1,29 @@
+\begin{tabular}{c|l|c|r|r|r|r}
+\toprule
+Setting & Model & MSE & Param. & Train (ms/iter) & Memory (MB) & Inference (ms) \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{PEMS07-12}} & \textbf{\model{}} & \best{0.056} & 4.64M & 33.5 & 1690 & 10.34 \\
+ & S-Mamba & \second{0.060} & 4.60M & 26.1 & 1037 & 7.37 \\
+ & iTransformer & 0.068 & 3.21M & 35.7 & 2899 & 10.15 \\
+ & PatchTST & 0.086 & 6.39M & 393.6 & 15660 & 114.67 \\
+ & DLinear & 0.115 & 2.3K & 5.6 & 52 & 0.32 \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{Electricity-96}} & \textbf{\model{}} & \best{0.136} & 6.78M & 17.6 & 967 & 5.52 \\
+ & S-Mamba & \second{0.140} & 6.76M & 14.7 & 597 & 4.06 \\
+ & iTransformer & 0.148 & 4.83M & 12.5 & 818 & 3.68 \\
+ & PatchTST & 0.180 & 6.90M & 143.4 & 5778 & 41.41 \\
+ & DLinear & 0.210 & 18.6K & 4.1 & 44 & 0.28 \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{Traffic-96}} & \textbf{\model{}} & \second{0.386} & 9.22M & 61.2 & 3128 & 18.09 \\
+ & S-Mamba & \best{0.382} & 9.18M & 49.3 & 1888 & 12.98 \\
+ & iTransformer & 0.391 & 6.41M & 66.8 & 5089 & 18.25 \\
+ & PatchTST & 0.459 & 3.76M & 305.3 & 8428 & 69.82 \\
+ & DLinear & 0.696 & 18.6K & 7.1 & 82 & 0.43 \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{ETTm1-96}} & \textbf{\model{}} & \best{0.322} & 1.16M & 9.9 & 42 & 2.55 \\
+ & S-Mamba & \second{0.332} & 1.15M & 8.7 & 39 & 2.07 \\
+ & iTransformer & 0.342 & 224.2K & 5.0 & 23 & 1.07 \\
+ & PatchTST & 0.338 & 3.75M & 4.0 & 167 & 1.15 \\
+ & DLinear & 0.345 & 18.6K & 2.1 & 17 & 0.28 \\
+\bottomrule
+\end{tabular}

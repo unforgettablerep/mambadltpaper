@@ -1,0 +1,25 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+We have presented \model{}, which brings lagged cross-variable information into the selective scan of S-Mamba. A
+distributed-lag transfer branch summarises, for every variable, what a few neighbours chosen by lagged
+cross-correlation sent over the last $L$ steps, through multi-lag kernels built from a shared lag basis with
+input-adaptive coefficients. The summary shifts the input matrix $\mathbf{B}$ of the scan at the token of the variable,
+through a gate that starts at zero, and a lag-aligned cross-variable loss penalises disagreements between the error of
+a variable and the lagged errors of its neighbours. With one configuration on all thirteen datasets of the S-Mamba
+benchmark, \model{} lowers the MSE of S-Mamba on twelve datasets and the MAE on all thirteen, for 0.4--1.2\% more
+parameters and 1.14--1.28 times the training time. The ablations separate two effects: the loss carries a broad gain
+of a few percent, and the branch with its lags carries the gain of 8.9--11.5\% on the four PEMS sensor networks, where
+the neighbours of a sensor carry information that its own window does not. On four later months of the ETT data that no
+development run used, the gain over S-Mamba holds on three of the four datasets.
+
+The limitations point to the next steps. First, the branch is harmful where the lags are averaged away and the
+variables are many: on Traffic it raises the MSE by 11.0\%. A rule that keeps the branch quiet where the training split
+shows no lag structure, computed from the training data like the neighbours themselves rather than chosen per dataset,
+would remove this harm without a dataset-dependent configuration; the validation switch we tried in development did
+not (Appendix~\ref{app:dev}). Second, the scan of S-Mamba runs over variate tokens that already embed the whole
+window of every variable. Mamba forecasters that scan along time~\cite{ahamed2024timemachine,liang2024bimamba}, in
+which the state at a step sees the past only through the recurrence, are where lag-aligned inputs to the selection
+could add more information, and the shift of Eq.~\eqref{eq:selB} applies to them unchanged. Third, the loss makes the
+model more sensitive to heavily masked inputs on two datasets; training with masked windows, or a neighbour term that
+discounts missing sources, may remove this fragility. Finally, the neighbour selection costs $O(LC^2n)$ once and would
+need sampling or sketching of the cross-correlations for networks with many thousands of variables.

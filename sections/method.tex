@@ -1,0 +1,173 @@
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Overview}
+\label{sec:overview}
+\model{} (Fig.~\ref{fig:arch}) consists of four parts. S-Mamba (Section~\ref{sec:smamba}) is kept with all of its
+components and settings. A distributed-lag transfer branch, \dltdyn{}, computes for every variable a \emph{lag signal}
+$z_i \in \R^T$ from the normalised windows of a few neighbours (Section~\ref{sec:branch}). A small network turns the
+lag signal into a shift of the input matrix $\mathbf{B}$ of the selective scan at the token of that variable, in every
+Mamba block (Section~\ref{sec:selection}). A lag-aligned cross-variable loss trains the model
+(Section~\ref{sec:loss}). The neighbours $\N(i)$ of every variable and their peak lags $d_{ij}$ are selected once from
+the training split (Section~\ref{sec:neighbours}); the branch and the loss use the same pairs.
+
+\begin{figure*}[pos=t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/architecture}}
+  \caption{\model{}. (a) S-Mamba (grey) embeds the normalised window of every variable as a token and mixes the
+  tokens with bidirectional Mamba layers. The \dltdyn{} branch (blue) computes a lag signal $z_i$ for every variable
+  from its $k$ neighbours, whose windows pass through pair kernels $K_{ij}$ over $L{+}1$ lags built from a shared lag
+  basis $\phi$ with input-adaptive coefficients; a small network turns $z_i$ into a shift of the input matrix
+  $\mathbf{B}$ of the selective scan at the token of variable $i$, in every layer and both scan directions.
+  Neighbours and peak lags are selected once from the training split and are also used by the lag-aligned loss.
+  (b) One step of the scan over variate tokens: the lag signal changes what variable $l$ writes into the state
+  $h_l$ that the following variables read; $\boldsymbol{\Delta}_l$, $\mathbf{C}_l$ and the rest of the block are
+  those of S-Mamba.}
+  \label{fig:arch}
+\end{figure*}
+
+\subsection{Lag-Aware Neighbour Selection}
+\label{sec:neighbours}
+Neighbours are selected once, from the training split only. We take first differences of the standardised training
+series, which removes trends and slow components shared by all variables, standardise them again ($\Delta\xt$), and
+compute lagged correlations over the last $n$ steps ($n \le 8000$):
+\begin{equation}
+  \rho_{ij}(\tau) = \frac{1}{n - \tau} \sum_{t} \Delta\xt_i(t)\, \Delta\xt_j(t - \tau), \qquad \tau = 0, \ldots, L .
+  \label{eq:ccf}
+\end{equation}
+Each target $i$ keeps the $k$ sources with the largest $\max_\tau |\rho_{ij}(\tau)|$, and $d_{ij} = \arg\max_\tau
+|\rho_{ij}(\tau)|$ is the peak lag at which source $j$ leads target $i$. The selection costs $O(LC^2n)$ once and is
+stored with the model. Its purpose is to bound the cost of the branch; Section~\ref{sec:ablation} shows that random
+neighbours at their own peak lags are about as accurate overall.
+
+\subsection{The Distributed-Lag Transfer Branch}
+\label{sec:branch}
+\paragraph{Operator} The branch passes each neighbour's normalised window through a pair-specific lag kernel $K_{ij}
+\in \R^{L+1}$ and sums the results:
+\begin{equation}
+  z_i(t) = \sum_{j \in \N(i)} \sum_{\tau = 0}^{L} K_{ij}(\tau)\, \xt_j(t - \tau), \qquad t = 1, \ldots, T,
+  \label{eq:dlt}
+\end{equation}
+with $\xt_j(s) = 0$ (the window mean) for $s \le 0$. The kernel transports what source $j$ sends into the time frame
+of target $i$: if the effect of $j$ on $i$ arrives after five steps and decays over the next ten, $K_{ij}$ concentrates
+its mass on lags 5 to 15. With all other variables as neighbours and free kernels, $z_i$ is the distributed-lag term of
+Eq.~\eqref{eq:dl}. The common cross-variable mechanisms are special cases: scalar mixing of whole series is $K_{ij} =
+a_{ij} e_0$, a single-lag shift is $K_{ij} = a_{ij} e_{d_{ij}}$, and a $P$-tap kernel vanishes beyond lag $P - 1$
+($e_d$ denotes the unit impulse at lag $d$).
+
+\paragraph{Shared lag basis} A free kernel needs $Ck(L{+}1)$ parameters and estimates every lag of every pair
+separately. Following the distributed-lag literature (Section~\ref{sec:dlm}), every kernel is a combination of $R \ll
+L{+}1$ basis profiles, which are learned from data and shared by all pairs:
+\begin{equation}
+  K_{ij}(\tau) = \sum_{r=1}^{R} \alpha_{ijr}\, \phi_r(\tau) .
+  \label{eq:basis}
+\end{equation}
+This reduces the kernel parameters to $CkR + R(L{+}1)$ and lets every pair borrow strength from all others through the
+shared profiles. The basis is initialised with delayed, decaying exponentials, $\phi_r(\tau) \propto \exp\!\bigl(-(\tau -
+\delta_r)/s_r\bigr)\,\mathbf{1}[\tau \ge \delta_r]$, with onsets $\delta_r$ evenly spaced in $[0, 0.6L]$ and scales $s_r$
+log-spaced in $[1, L/4]$, normalised to unit norm; the coefficients start at $\alpha_{ijr} \sim \mathcal{N}(0, 0.01^2)$.
+
+\paragraph{Input-adaptive coefficients} Lead--lag relations change with the operating regime: congestion propagates
+differently at rush hour than at night. The branch therefore modulates the coefficients with the current window
+(\dltdyn{}). A shared linear map summarises each normalised window, $s_i = W_{\mathrm{d}}\xt_i + b_{\mathrm{d}} \in
+\R^{d}$, and a small network $g: \R^{2d} \to \R^{R}$ (two layers with 32 hidden units and GELU) scores each pair:
+\begin{equation}
+  \alpha_{ijr}(X) = \alpha_{ijr} \bigl( 1 + \tanh g_r([s_i; s_j]) \bigr) .
+  \label{eq:dyn}
+\end{equation}
+The modulation keeps the sign of each coefficient and bounds its magnitude in $(0, 2|\alpha_{ijr}|)$; the last layer of
+$g$ is initialised to zero, so that the kernels start static. Section~\ref{sec:ablation} compares \dltdyn{} with the
+static kernels of Eq.~\eqref{eq:basis} (\dlt{}).
+
+\subsection{Lag-Conditioned Selection}
+\label{sec:selection}
+The lag signal enters S-Mamba at its cross-variable step. A linear map summarises it, $q_i = W_{\mathrm{q}} z_i \in
+\R^{m}$, and a small network $g_{\mathrm{B}}: \R^{m} \to \R^{d_{\mathrm{state}}}$ (two layers with $m$ hidden units and
+GELU) turns it into a shift of the input matrix of the scan:
+\begin{equation}
+  \mathbf{B}'_l = \mathbf{B}_l + \gamma \odot g_{\mathrm{B}}(q_l) ,
+  \label{eq:selB}
+\end{equation}
+which replaces $\mathbf{B}_l$ in Eq.~\eqref{eq:ssm} at the token of every variable; the tokens of the time features
+are not shifted. Three choices keep the change small and safe. The gate $\gamma \in \R^{d_{\mathrm{state}}}$ starts at
+zero, so that \model{} starts as S-Mamba. $W_{\mathrm{q}}$ and $g_{\mathrm{B}}$ have no biases, so that a variable
+without lag signal ($z_i = 0$) keeps its $\mathbf{B}_l$ and the branch cannot act as a free offset of the selection.
+$W_{\mathrm{q}}$, $g_{\mathrm{B}}$ and $\gamma$ are shared by all layers and both scan directions; the reverse scan
+receives the shifts in reverse order. A block with the shifted $\mathbf{B}$ runs the same CUDA kernel of the selective
+scan as S-Mamba, with $\mathbf{B}$ passed as an input of the kernel.
+
+Over variate tokens, $\mathbf{B}_l$ decides what variable $l$ writes into the state from which the following variables
+are forecast (Section~\ref{sec:smamba}). With Eq.~\eqref{eq:selB}, this depends, per window, on what the neighbours of
+$l$ sent over the last $L$ steps, aligned by the kernels: the lag information shapes the cross-variable mixing itself,
+instead of being added to a forecast that the backbone has already formed. The same signal could shift
+$\mathbf{C}_l$ (what a variable reads) and $\boldsymbol{\Delta}_l$ (how far the state moves) as well; $\mathbf{B}$
+alone was as accurate as all three in the development runs and in the final ablation (Section~\ref{sec:ablation},
+Appendix~\ref{app:dev}), and it changes only what is written, not how the state of S-Mamba decays.
+
+\subsection{Lag-Aligned Cross-Variable Loss}
+\label{sec:loss}
+\model{} is trained on
+\begin{equation}
+\begin{split}
+  \mathcal{L} = {} & \frac{1 - \lambda}{CH} \sum_{i=1}^{C} \sum_{t=1}^{H} \varepsilon_i(t)^2 \\
+  & + \frac{\lambda}{|P|} \sum_{(i, j, t) \in P} \bigl| \varepsilon_i(t) - \varepsilon_j(t - d_{ij}) \bigr| ,
+\end{split}
+  \label{eq:lagloss}
+\end{equation}
+where $\varepsilon = \hat{y} - y$ is the forecast error on the standardised scale, $P = \{(i, j, t) : j \in \N(i),\
+d_{ij} < t \le H\}$ the set of lagged neighbour pairs within the horizon, and both terms are averaged over the
+mini-batch. The second term follows CvLoss~\cite{ding2026cvloss}, an $\ell_1$ penalty on the differences between the
+errors of pairs of variables, but restricts it to the neighbours of the branch and aligns each pair at its peak lag.
+Since
+\begin{equation}
+\begin{split}
+  \varepsilon_i(t) - \varepsilon_j(t - d_{ij}) = {} & \bigl[\hat{y}_i(t) - \hat{y}_j(t - d_{ij})\bigr] \\
+  & - \bigl[y_i(t) - y_j(t - d_{ij})\bigr] ,
+\end{split}
+  \label{eq:lagdiff}
+\end{equation}
+the term is the absolute error of the forecast of the lagged difference between a variable and each of its sources: an
+error that a target shares with its source at the lag is not penalised, a disagreement between the two is. The first
+term keeps the forecast of every variable on its own scale; with $\lambda = 0$ the loss is the MSE. The loss is used in
+training only; early stopping uses the validation MSE.
+
+\subsection{One Configuration and Training}
+\label{sec:config}
+The branch uses $k = 8$ neighbours (at most $C - 1$, i.e.\ six on the ETT datasets and seven on Exchange), lags up to
+$L = 48$, $R = 4$ basis functions and summaries of size $d = 16$; the shift uses $m = 64$, and the loss $\lambda =
+0.5$. Branch, shift and backbone are trained jointly with the optimiser, learning rate, batch size and schedule of the
+official S-Mamba script for the dataset and horizon, and S-Mamba keeps all of its official settings (layers, widths,
+$d_{\mathrm{state}}$). These values are the same on all datasets; only the neighbours, their lags and the scaling
+statistics are computed from each training split, and the stopping epoch from the validation loss of each run.
+Algorithm~\ref{alg:train} summarises the training. How $\lambda$, the shifted parameter and the learning rate of the
+branch were chosen is stated in Section~\ref{sec:setup} and Appendix~\ref{app:dev}.
+
+\begin{algorithm}[t]
+\caption{Training \model{}}
+\label{alg:train}
+\KwIn{training and validation splits; official S-Mamba settings; $k$, $L$, $R$, $d$, $m$, $\lambda$}
+\KwOut{trained S-Mamba, branch and shift}
+select $\N(i)$ and $d_{ij}$ for all $i$ from Eq.~\eqref{eq:ccf} on the training split\;
+initialise S-Mamba as in its official code, the basis $\Phi$ with delayed exponentials, $\alpha \sim
+\mathcal{N}(0, 0.01^2)$ and the gate $\gamma = 0$\;
+\Repeat{the validation MSE stops improving (patience 3) or the epoch limit is reached}{
+  \ForEach{mini-batch $(X, Y)$}{
+    $\xt_i \leftarrow (x_i - \mu_i)/\sigma_i$ for all $i$\;
+    $z_i \leftarrow$ Eqs.~\eqref{eq:dlt}--\eqref{eq:dyn}; \quad $\gamma \odot g_{\mathrm{B}}(W_{\mathrm{q}} z_i)$ for
+    all $i$\;
+    $\hat{Y} \leftarrow$ S-Mamba with $\mathbf{B}'$ of Eq.~\eqref{eq:selB} in every Mamba block\;
+    update all parameters with $\nabla \mathcal{L}(\hat{Y}, Y)$ of Eq.~\eqref{eq:lagloss}\;
+  }
+}
+restore the parameters of the epoch with the lowest validation MSE\;
+\end{algorithm}
+
+\subsection{Complexity}
+\label{sec:complexity}
+The branch filters every variable with the $R$ basis kernels and mixes the filtered windows of the neighbours, which
+costs $O(BC(RTL + kRT))$ time and $O(BCkRT)$ memory for a batch of $B$ windows, linear in $C$ for fixed $k$; the
+input-adaptive coefficients add $O(BCk(d + 32R))$. The shift costs $O(BC(Tm + m^2 + m\,d_{\mathrm{state}}))$ once per
+forward pass, since it is shared by all layers, and the scan itself is unchanged. The branch has $CkR + R(L{+}1) +
+(T{+}1)d + 32(2d{+}1) + 33R$ parameters and the shift $Tm + m^2 + (m{+}1)d_{\mathrm{state}}$; for PEMS07 ($C = 883$,
+$d_{\mathrm{state}} = 32$) this is 43.5\,K parameters, 0.9\% of S-Mamba. Table~\ref{tab:efficiency} reports measured
+times and memory.

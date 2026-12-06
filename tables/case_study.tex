@@ -1,0 +1,14 @@
+\begin{tabular}{l|r|r|ccc|ccc|ccc}
+\toprule
+ & & & \multicolumn{3}{c|}{Channel in the window} & \multicolumn{3}{c|}{All channels in the window} & \multicolumn{3}{c}{Whole test split} \\
+\cmidrule(lr){4-6} \cmidrule(lr){7-9} \cmidrule(lr){10-12}
+Dataset & Channel & Window & S-Mamba & w/o loss & \textbf{\model{}} & S-Mamba & w/o loss & \textbf{\model{}} & S-Mamba & w/o loss & \textbf{\model{}} \\
+\midrule
+PEMS04-96 & 241 & 1768 & 0.0873 & 0.0298 & \best{0.0219} & 0.0900 & 0.0948 & \best{0.0845} & 0.1234 & 0.1111 & \best{0.1089} \\
+PEMS08-96 & 8 & 1652 & 0.1215 & 0.1270 & \best{0.0470} & 0.1931 & 0.1337 & \best{0.1289} & 0.2825 & \best{0.2253} & 0.2397 \\
+ETTm1-96 & 6 & 3080 & 0.0029 & 0.0029 & \best{0.0016} & 0.1287 & 0.1372 & \best{0.1046} & 0.3324 & 0.3310 & \best{0.3217} \\
+Electricity-96 & 320 & 4024 & 0.0733 & 0.0613 & \best{0.0505} & 0.0966 & 0.0898 & \best{0.0844} & 0.1398 & 0.1400 & \best{0.1364} \\
+\midrule
+Traffic-96 & 861 & 1008 & \best{0.0225} & 0.0330 & 0.0273 & \best{0.4186} & 0.5819 & 0.5925 & \best{0.3816} & 0.4042 & 0.3862 \\
+\bottomrule
+\end{tabular}

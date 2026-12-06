@@ -1,0 +1,89 @@
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Channel-Independent and Channel-Dependent Forecasting}
+Linear, MLP and patch-based channel-independent
+models~\cite{zeng2023dlinear,li2023rlinear,das2023tide,nie2023patchtst}, combined with reversible instance
+normalisation~\cite{kim2022revin}, set strong baselines for long-term forecasting. Channel-dependent models exchange
+information between variables through cross-dimension or variate-token
+attention~\cite{zhang2023crossformer,liu2024itransformer}, graph learning and filtering~\cite{wu2020mtgnn,hu2025timefilter},
+channel clustering~\cite{bai2023cacrn,qiu2025duet}, dynamic sparse dependency modules~\cite{chen2026dytimenet},
+graph-enhanced attention~\cite{duan2026mpgtimer} or state space models (Section~\ref{sec:rel_ssm}); multi-scale
+mixing~\cite{wang2024timemixer} and 2D variation modelling~\cite{wu2023timesnet} address the temporal side.
+Abdelmalak et al.~\cite{abdelmalak2025bias} show that the standard benchmarks have weak inter-channel correlation and
+that channel-dependent models are clearly superior on strongly coupled systems. These works decide \emph{which}
+variables interact; \model{} addresses \emph{how} a source affects a target over time, inside a channel-dependent
+backbone.
+
+\subsection{State Space Models for Time Series}
+\label{sec:rel_ssm}
+Structured state space models~\cite{gu2022s4} describe long sequences by linear recurrences that can be evaluated as
+convolutions. Mamba~\cite{gu2023mamba} makes the parameters of the recurrence functions of the input---the
+\emph{selection}---so that the model decides per token what to write into its state and what to read from it, and
+computes the recurrence with a hardware-aware parallel scan. In forecasting, Mamba has been applied along time and
+along the variables. TimeMachine~\cite{ahamed2024timemachine} combines several Mamba modules for multi-scale temporal
+context, and Bi-Mamba+~\cite{liang2024bimamba} adds a forget gate and scans in both directions. S-Mamba~\cite{wang2025smamba}
+treats the variables as the sequence and scans their tokens in both directions; it is the backbone of \model{} and
+the reference of our benchmark. CMamba~\cite{zeng2024cmamba} strengthens cross-channel dependencies with a
+channel-mixing module and a channel-mixup augmentation, GPS-Mamba~\cite{yao2026gpsmamba} scans the variables in
+graph-derived permutations, DeMa~\cite{an2026dema} adds a delay-aware path to Mamba, and Chameleon~\cite{wu2026chameleon}
+builds a channel-dependent state space model with a Kalman-style measurement update. In all of them the selection
+parameters at a token are computed from that token alone; \model{} conditions them on an explicit lag signal received
+from other variables.
+
+\subsection{Lag-Aware Cross-Variable Modelling}
+Table~\ref{tab:related} summarises how existing methods represent lags. VCformer~\cite{yang2024vcformer} aggregates
+lagged correlations of query and key series into one score per pair and then mixes unshifted value series.
+LIFT~\cite{zhao2024lift} estimates leading indicators and their leading steps and shifts the leading series;
+MillGNN~\cite{wu2025millgnn} builds multi-scale lead--lag graphs from cross-correlations and weights the few lags of
+maximal correlation of each pair with an excitatory--inhibitory decay; TLGNN~\cite{feng2025tlgnn} and
+DTLGSL~\cite{feng2026dtlgsl} connect variables at the lag of maximal correlation, the latter updating the graph
+dynamically; MRLCD-A~\cite{sun2025mrlcda} detects rolling lags and aligns series. LagTS~\cite{liu2025lagts} encodes
+channel embeddings of all pairs with an MLP and supervises them with a loss that aligns forecasts by the single lag of
+maximal correlation. CrossLinear~\cite{zhou2025crosslinear} convolves endogenous and exogenous variables with a
+static three-tap kernel per pair. HMV-Former~\cite{fang2026hmvformer} couples channels through similarity-based
+attention, TiVaT~\cite{ha2024tivat} samples time--variable tokens with learned offsets, and
+DLFormer~\cite{kim2024dlformer}---despite its name---applies attention to all variable--time-point tokens rather than
+to lag kernels. Within a single variable, LagNet~\cite{yu2026lagnet} shows that history-to-future maps of forecasters
+are Toeplitz-like. In traffic forecasting, PDFormer~\cite{jiang2023pdformer} models propagation delays inside spatial
+attention. Distributed-lag models express the effect of a regressor as a lag profile, classically constrained to a
+low-dimensional family such as polynomials~\cite{almon1965}; transfer-function models~\cite{box2015} and
+distributed-lag non-linear models with cross-bases over predictor and lag~\cite{gasparrini2010dlnm} follow the same
+idea, and neural Granger models such as GVAR~\cite{marcinkevics2021gvar} generate per-lag coefficient matrices from the
+input for one-step prediction and causal discovery. The branch of \model{} keeps the lag profile of the distributed-lag
+view, learns its basis from data, restricts each target to a few sources and adapts the profile to the input window.
+
+\begin{table*}[pos=t]
+\caption{How lag-aware cross-variable models represent the effect of a source on a target. Multi-lag: the transferred
+information is spread over several lags with a learned profile; shared basis: lag profiles share parameters across
+pairs; adaptive: the lag response depends on the input; linear in $C$: cost grows linearly with the number of
+variables. Entries for prior work follow the respective papers.}
+\label{tab:related}
+\centering
+\setlength{\tabcolsep}{5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{l|l|cccc}
+\toprule
+Method & Lag representation & Multi-lag & Shared basis & Adaptive & Linear in $C$ \\
+\midrule
+VCformer~\cite{yang2024vcformer} & lagged correlations aggregated into one score per pair & \xmark & \xmark & \cmark & \xmark \\
+LIFT~\cite{zhao2024lift} & one leading step per pair, series shifted & \xmark & \xmark & \cmark & -- \\
+TLGNN / DTLGSL~\cite{feng2025tlgnn,feng2026dtlgsl} & one lag per pair in a graph & \xmark & \xmark & \xmark\,/\,\cmark & -- \\
+LagTS~\cite{liu2025lagts} & implicit pair embedding, single-lag loss & \xmark & \xmark & \cmark & \xmark \\
+CrossLinear~\cite{zhou2025crosslinear} & static three-tap kernel per pair & 3 taps & \xmark & \xmark & \xmark \\
+MillGNN~\cite{wu2025millgnn} & top-$K$ lags per pair with a signed decay & $K$ lags & \xmark & \cmark & -- \\
+GVAR~\cite{marcinkevics2021gvar} & input-generated $C{\times}C$ matrix per lag (one-step) & \cmark & \xmark & \cmark & \xmark \\
+S-Mamba~\cite{wang2025smamba} & none: scan over variate tokens with input-dependent selection & \xmark & \xmark & \cmark & \cmark \\
+\midrule
+\model{} (ours) & pair kernels over $L{+}1$ lags from a shared basis, in the selection of the scan, lag-aligned loss & \cmark & \cmark & \cmark & \cmark \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\subsection{Cross-Variable Training Objectives}
+Instead of changing the architecture, CvLoss~\cite{ding2026cvloss} changes the training objective: it adds an
+$\ell_1$ penalty on the differences between the residuals of pairs of variables over a complete cross-variable graph
+and reports gains with several backbones. LagTS~\cite{liu2025lagts} supervises its pair embeddings with a loss that
+aligns forecasts by the single lag of maximal correlation in the target window. The loss of \model{}
+(Section~\ref{sec:loss}) restricts the residual penalty of CvLoss to the neighbours of the branch and aligns every pair
+at its peak lag on the training split, so that architecture and objective use the same lagged pairs.

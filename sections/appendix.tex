@@ -1,0 +1,179 @@
+\section{Development of the Configuration}
+\label{app:dev}
+The configuration of \model{} was fixed in development runs before the final evaluation of Section~\ref{sec:exp}.
+This appendix states what was tried, what was chosen and on which data. The development runs used the official data
+loaders (validation windows shuffled, the last incomplete batch dropped), seed 2021 unless stated otherwise, and the
+S-Mamba reference available at each stage, so numbers of different stages can differ by a few tenths of a percent;
+they are development results, not those of Section~\ref{sec:exp}, for which every arm was re-run under one corrected
+protocol. PEMS03 at $H{=}96$ is left out of the development summaries: at its official learning rate three of ten
+development runs, S-Mamba alone among them, stalled in a poor solution. All numbers are changes of the test MSE against
+S-Mamba unless stated otherwise.
+
+\paragraph{Where the lag signal enters} A first stage on the CPU ($H = 96$, three seeds) compared, on ETTh1, ETTh2 and
+Exchange, where the same \dltdyn{} signal enters: as a correction of the output, as in a distributed-lag plug-in, in
+the variate token, or in the selection, through $\mathbf{B}$, $\mathbf{C}$ and $\boldsymbol{\Delta}$ together or one
+at a time; the branch then trained at a fixed learning rate of $3 \times 10^{-3}$. On these weakly coupled datasets every
+site cost accuracy, in the same order on all three (Table~\ref{tab:dev_sites}): the output correction most ($+4.3\%$ to
+$+24.3\%$), the selection least, and $\mathbf{B}$ alone least of all. On the GPU, on the PEMS datasets and Weather
+at four horizons, every site inside S-Mamba lowered the MSE on PEMS by 7.1--8.3\%, whereas the output correction kept
+about a third of that gain ($-2.8\%$ against $-7.7\%$ for the selection) and lost to the selection in 13 of the 15
+settings. On Weather the output correction was ahead ($-2.4\%$ against $-1.0\%$, one seed). Inside the scan, where
+the signal enters matters little where it helps, and much where it does not.
+
+\begin{table}[pos=t]
+\caption{Development: change (\%) of the test MSE against S-Mamba by the site at which the lag signal enters, with
+the branch at a learning rate of $3 \times 10^{-3}$. CPU: $H = 96$, mean of three seeds. GPU: seed 2021, mean over the
+stable settings of the four horizons (PEMS: 15 settings of PEMS03/04/07/08; Weather: 4).}
+\label{tab:dev_sites}
+\centering
+\setlength{\tabcolsep}{3pt}
+%% transcribed from the development record of the mambadlt repository (output/README.md, sections
+%% "Stage 1 (CPU)" and "GPU runs: where the branch enters"), not generated
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{l|c|c|c|ccc}
+\toprule
+ & Output & Variate & Selection & \multicolumn{3}{c}{One selection parameter} \\
+\cmidrule(lr){5-7}
+ & correction & token & $\mathbf{B}$, $\mathbf{C}$, $\boldsymbol{\Delta}$ & $\mathbf{B}$ & $\mathbf{C}$ &
+ $\boldsymbol{\Delta}$ \\
+\midrule
+ETTh1 (CPU) & +4.3 & +2.4 & +1.9 & \best{+0.9} & +1.5 & +3.6 \\
+ETTh2 (CPU) & +15.8 & +12.0 & +5.8 & \best{+3.8} & +5.4 & +4.5 \\
+Exchange (CPU) & +24.3 & +13.0 & +2.8 & \best{+1.7} & +2.8 & +5.4 \\
+\midrule
+PEMS (GPU) & $-$2.8 & $-$7.8 & $-$7.7 & \best{$-$8.3} & $-$7.1 & $-$8.2 \\
+Weather (GPU) & \best{$-$2.4} & $-$1.0 & $-$1.0 & $-$1.6 & $-$1.3 & $-$0.5 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{$\mathbf{B}$ alone} On the GPU, on all thirteen datasets (51 stable settings, branch at $3 \times
+10^{-3}$), the selection through $\mathbf{B}$ alone was never clearly worse than through $\mathbf{B}$, $\mathbf{C}$
+and $\boldsymbol{\Delta}$: better at all four horizons of Exchange, Electricity and Solar-Energy (by 1.8--2.9\%), level
+on PEMS, Weather and ETT ($-0.5\%$, $-0.5\%$ and $-0.1\%$), and 1.2\% worse on Traffic. $\boldsymbol{\Delta}$ enters
+the decay $\exp(\boldsymbol{\Delta}\mathbf{A})$ of every state, so a shift of it changes the memory of the whole scan;
+$\mathbf{B}$ changes only what a token writes. We chose $\mathbf{B}$ alone with these test results in view; the final
+ablation, on the corrected protocol, finds $\mathbf{B}$, $\mathbf{C}$ and $\boldsymbol{\Delta}$ together $0.2\%$ worse
+summed over seven datasets (Table~\ref{tab:ablation}).
+
+\paragraph{Learning rate of the branch} At $3 \times 10^{-3}$ the branch trained 30 to 100 times faster than S-Mamba on
+ETT and Exchange (learning rates $3 \times 10^{-5}$ to $10^{-4}$). Adam moves every parameter by up to about its
+learning rate per step, so the gates, which start at zero, opened within a few epochs: to a root mean square of 0.21 on ETT and
+0.16 on Exchange, against 0.06 on PEMS. Training the branch at the learning rate of the backbone kept the gates at 0.01
+to 0.06 on every dataset, and it was better than the faster branch in 36 of the 51 settings and on nine of the
+thirteen datasets. The change against S-Mamba moved from $+2.4\%$ to $+0.2\%$ on ETT, from $+4.9\%$ to $-0.1\%$ on
+Exchange and from $+0.5\%$ to $-0.8\%$ on Solar-Energy, while PEMS kept its gain ($-7.9\%$ against $-8.5\%$); the
+mean over the 51 settings fell from $-0.7\%$ to $-1.9\%$, and the number of settings more than 1\% worse than S-Mamba
+from 21 to 6. Traffic stayed harmful ($+6.0\%$, from $+9.1\%$). A tenth of the backbone's rate helped Traffic further
+(by 2.2--6.9\%) but lost most of the gain on PEMS04 ($+3.0\%$ to $+11.9\%$ against the backbone's rate), so one rate
+for all datasets is the backbone's. This choice, too, was made with the test results in view.
+
+\paragraph{Validation guard and two-stage training} A guard that keeps the branch only where its best validation loss
+is below that of S-Mamba, and falls back to S-Mamba elsewhere, removed most of the harm of the fast branch: $-2.0\%$
+over the 51 settings instead of $-0.6\%$, with the branch kept on 14 of the 15 PEMS settings and dropped on 14 of the 16
+ETT settings and on Traffic. It failed on Exchange (kept at three of four horizons, $+4.5\%$), where the validation loss
+improved and the test error did not, and as a method it is a per-dataset switch that needs S-Mamba trained alongside
+and removes the lag information wherever it drops the branch; we did not use it. A two-stage variant inside one run
+(S-Mamba first, then the branch with S-Mamba frozen) lowered the validation loss in 30 of the 51 settings, but on PEMS
+it lowered the test MSE by only 1.1\% on average (median 0.6\%), against 8.5\% for the same branch trained jointly
+with S-Mamba: S-Mamba has to adapt to the lag signal for it to pay off.
+
+\paragraph{Ideas that were not adopted} Channel Mixup, the training-time regulariser of CMamba~\cite{zeng2024cmamba},
+made the branch no worse than S-Mamba trained the same way on ETTh1, ETTh2 and Exchange on the CPU, but on the GPU it
+harmed S-Mamba in 21 of 24 settings (PEMS04 by 24--225\%) and \model{} without the loss in 17 of 24. A path from each
+variable's own lags (a linear map of its own window, combined with the model by a weight fitted per dataset on the
+validation windows) lowered the MSE on ETTh1, ETTh2, ETTm1 and Exchange by 1.6--4.1\% on the CPU, but S-Mamba gained
+as much from it (the configuration with the path was level with S-Mamba with the path, $+0.02\%$ to $+0.22\%$), and a
+weight fitted per dataset makes a per-dataset recipe.
+
+\paragraph{The loss weight} The lag-aligned loss was checked on the CPU on ETTh1, ETTh2, ETTm1 and Exchange ($H = 96$)
+with $\lambda \in \{0.1, 0.3, 0.5, 0.7, 0.9\}$, added to the model without the loss. On the validation data of seed
+2021, the mean change of the validation loss over the four datasets was $-0.27\%$, $-0.62\%$, $-0.74\%$, $-0.69\%$ and
+$-0.32\%$; $\lambda = 0.5$ was fixed for all datasets before the final evaluation. In the sensitivity study of
+Section~\ref{sec:sensitivity}, run afterwards on the GPU, $\lambda = 0.9$ is better on all five datasets; we kept the
+value chosen on validation data.
+
+\paragraph{Protocol of the final evaluation} A review of the code before the final evaluation found that the official
+loaders shuffle the validation windows and drop the last incomplete batch, so that early stopping compares random
+subsets of the validation split, and that missing PEMS values were filled backwards before the split (the four public
+files have none). The final evaluation evaluates every validation window in order, fills forward only, identifies a run
+by all of its settings, and re-runs S-Mamba and every variant of \model{} under this protocol with 20 epochs. On 13
+settings run under both protocols, the test MSE moved by a median of $+0.3\%$ (mean absolute change 0.6\%, at most
+1.6\%), well below the effects reported here. Because $\mathbf{B}$ alone and the rate of the branch were chosen on the
+benchmark test splits, those splits are development data for these two choices; the ETT holdout of
+Section~\ref{sec:holdout} is the independent test.
+
+\section{Results per Forecast Length}
+\label{app:full}
+Table~\ref{tab:full} lists the MSE and MAE of \model{}, of S-Mamba re-run under the same protocol and of S-Mamba as
+published~\cite{wang2025smamba} for every dataset and forecast length.
+
+\begin{table*}[pos=p]
+\caption{Results per forecast length (look-back $T = 96$). S-Mamba$^\dagger$: as published~\cite{wang2025smamba};
+S-Mamba and \model{}: our runs under the same protocol, seed 2021, on the datasets marked $^\ast$ the mean of three
+seeds. Change: \model{} against our S-Mamba (\%, negative is better). The best result of each row and metric is in \best{bold
+red}.}
+\label{tab:full}
+\centering
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth, max totalheight=0.9\textheight}{\input{tables/full}}
+\end{table*}
+
+\section{Look-Back Study}
+\label{app:lookback}
+Table~\ref{tab:lookback} gives the values of Fig.~\ref{fig:lookback}.
+
+\begin{table*}[pos=t]
+\caption{Look-back study: test MSE and MAE at forecast length 96 for look-backs of 48 to 720 steps (seed 2021; every
+model with its official settings, only the look-back changes; the maximum lag of the branch of \model{} stays 48).
+The best result of each row and metric is in \best{bold red}, the second best is \second{underlined}.}
+\label{tab:lookback}
+\centering
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth}{\input{tables/lookback}}
+\end{table*}
+
+\section{Robustness Study}
+\label{app:robustness}
+Table~\ref{tab:robustness} gives the values of Fig.~\ref{fig:robustness}.
+
+\begin{table*}[pos=t]
+\caption{Zero-shot robustness (seed 2021, the trained models of the main comparison): test MSE averaged over the four
+forecast lengths with clean inputs, with Gaussian noise of standard deviation 0.1--0.5 added to the standardised
+inputs, and with a share of 10--50\% of the input values set to zero (the training mean). W/o loss: \model{} with
+$\lambda = 0$. Change: \model{} against S-Mamba (\%), MSE and MAE. The best MSE of each row is in \best{bold red}.}
+\label{tab:robustness}
+\centering
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth}{\input{tables/robustness}}
+\end{table*}
+
+\section{Reproduction of the Baselines}
+\label{app:baselines}
+The efficiency and look-back studies use our runs of S-Mamba, iTransformer, PatchTST and DLinear: the model code of
+their official repositories in our code base, with their official settings and the protocol of
+Section~\ref{sec:setup}. Table~\ref{tab:baselines} compares these runs at look-back 96 with the published MSE. On
+ETTm1, Weather, Electricity, Traffic and PEMS07, iTransformer is within $-1.0\%$ to $+2.3\%$ of its published MSE,
+PatchTST within $-1.3\%$ to $+2.9\%$ on the first four and 9.2\% better than published on PEMS07, and S-Mamba
+within $-5.2\%$ to $+1.6\%$. DLinear is within $-0.3\%$ to $+0.2\%$ on ETTm1, Weather, PEMS07 and PEMS08, but 6.7\% and 7.1\% above its
+published MSE on Electricity and Traffic, where its validation loss still fell in the 20th epoch: with its learning rate of
+$10^{-4}$, 20 epochs leave it short there.
+
+On PEMS08 at $H = 96$, iTransformer (0.484 against 0.221) and PatchTST (0.576 against 0.408) are far above their
+published MSE, and our S-Mamba is 15.3\% above with seed 2021 (0.2782 $\pm$ 0.0048 over three seeds, against
+0.245). An independent port of the same
+models with the same settings, in the code base of an earlier study of the distributed-lag branch, measured the same
+0.484 and 0.577, so the port is not the cause; with its official settings, iTransformer reaches its lowest validation
+loss after the first epoch on PEMS08 at $H = 96$ (early stopping after the fourth). On PEMS08 the comparison of \model{} with iTransformer and PatchTST
+therefore says little; on the other datasets it holds.
+
+\begin{table*}[pos=t]
+\caption{Our runs of the baselines against their published MSE (look-back 96, seed 2021). Ours: test MSE of our run;
+Publ.: the MSE published in the S-Mamba paper~\cite{wang2025smamba}, which for iTransformer, PatchTST and DLinear
+repeats the iTransformer paper~\cite{liu2024itransformer}; Change: ours against published (\%). Bold: more than 10\%
+above the published value.}
+\label{tab:baselines}
+\centering
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth}{\input{tables/baselines}}
+\end{table*}
