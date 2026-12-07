@@ -29,10 +29,11 @@ information, and the shift of Eq.~\eqref{eq:selB} applies to them unchanged. Thi
 sensitive to heavily masked inputs on ETTm2 and PEMS04 (Section~\ref{sec:robustness}); training with masked windows, or
 a neighbour term that discounts missing sources, may remove this fragility.
 
-The evidence also has gaps that more runs would close. Three seeds were run on five datasets only, and the look-back and
-robustness studies use one seed. The baselines other than S-Mamba are compared through their published results; our own
-runs of them, used in the efficiency and look-back studies, reproduce the published numbers on most settings, but not
-DLinear on Electricity and Traffic or iTransformer and PatchTST on PEMS08 (Section~\sref{app:baselines}). Finally, the
-memory overhead grows with the number of variables (1.6 times that of S-Mamba on the three largest datasets), and the
-neighbour selection costs $O(LC^2n)$ once; networks with many thousands of variables, where the reach of Mamba over many
-variates matters most, would need sampling or sketching of the cross-correlations.
+The evidence also has gaps that more runs would close. Three seeds were run on five datasets only; the robustness study,
+three of the ablations and most of the look-back study use one seed. The baselines other than S-Mamba are compared
+through their published results; our own runs of them, used in the efficiency and look-back studies, reproduce the
+published numbers on most settings, but not DLinear on Electricity and Traffic or iTransformer and PatchTST on PEMS08
+(Section~\sref{app:baselines}). Finally, the memory overhead grows with the number of variables (1.6 times that of
+S-Mamba on the three largest datasets), and the neighbour selection costs $O(LC^2n)$ once; networks with many thousands
+of variables, where the reach of Mamba over many variates matters most, would need sampling or sketching of the
+cross-correlations.

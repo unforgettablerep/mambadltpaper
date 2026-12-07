@@ -270,14 +270,17 @@ Traffic and 4.2\% on PEMS08, whose MAE it lowers by 0.6\% and whose seed spread 
 The loss is therefore best read as a robust objective with a cross-variable consistency term that helps where the lagged
 relations of the training split hold; its weight was not tuned (Section~\ref{sec:sensitivity}).
 
-\emph{Neighbours, kernels and the parameters of the scan.} Three further ablations ran with seed 2021 on the PEMS
-datasets, Electricity, Weather and Solar-Energy. Input-adaptive kernels beat static ones on all four PEMS datasets (by
-0.5--2.5\%) and on Solar-Energy (0.3\%), whereas static kernels are better on Electricity (2.7\%) and Weather (0.4\%);
-summed over the seven datasets, the adaptive kernels are 0.4\% better. Random neighbours, at their own peak lags, are as
-accurate as the ranking of Eq.~\eqref{eq:ccf} overall (summed MSE $-0.1\%$): worse on PEMS03, PEMS04 and PEMS08,
-better on PEMS07, Electricity, Weather and Solar-Energy. The ranking bounds the cost of the branch rather than adding
-accuracy; the lags and the kernels do the work. Shifting $\mathbf{C}$ and $\boldsymbol{\Delta}$ besides $\mathbf{B}$
-changes the MSE by $-0.9\%$ to $+2.0\%$ ($+0.2\%$ summed).
+\emph{Neighbours, kernels and the parameters of the scan.} Three further ablations ran with seed 2021. Input-adaptive
+kernels beat static ones where the branch carries its gain, on all four PEMS datasets (by 0.5--2.5\%) and on
+Solar-Energy (0.3\%); static kernels are better on Electricity, Traffic, Exchange and Weather (by 0.4--2.7\%), and on
+ETT the two are within 0.2\% (summed MSE $-0.2\%$). Random neighbours at their own peak lags are worse than the ranking
+of Eq.~\eqref{eq:ccf} on PEMS03, PEMS04 and PEMS08 (by 1.3--5.0\%) and better on the other five datasets on which they
+differ (by 0.8--3.0\%; summed MSE $-0.5\%$): the ranking adds accuracy on three PEMS networks only; elsewhere the
+selection only bounds the cost of the branch. Shifting $\mathbf{C}$ and $\boldsymbol{\Delta}$ besides $\mathbf{B}$
+lowers the MSE on ten datasets, by at most 0.9\% ($p = 0.09$; the MAE on eleven, $p = 0.02$), and raises it on PEMS03
+(0.1\%), PEMS07 and PEMS08 (2.0\%; summed MSE $-0.2\%$). $\mathbf{B}$ alone was fixed in development
+(Section~\sref{app:dev}) and stays: choosing all three now would choose on the test splits, and they are worse on two of
+the four PEMS networks.
 
 \begin{table*}[pos=t]
 \caption{Ablation of \model: change (\%) of the MSE and MAE, averaged over the four forecast lengths, when one
@@ -286,9 +289,9 @@ S-Mamba trained with the loss of Eq.~\eqref{eq:lagloss}; w/o lags: all neighbour
 loss; w/o loss neighbours: $(1 - \lambda)\,\mathrm{MSE} + \lambda\,\mathrm{MAE}$; random neighbours: $k$ random sources
 at their peak lags; static kernels: \dlt{} instead of \dltdyn{} in the branch; signal in $\mathbf{B}$, $\mathbf{C}$,
 $\boldsymbol{\Delta}$: Eq.~\eqref{eq:selB} applied to all three; S-Mamba: neither branch nor loss. Same seeds as
-Tables~\ref{tab:full_traffic}--\ref{tab:full_other}; the three variants below the first four ran with seed 2021 on
-seven datasets (--: not run). Last column: datasets on which the variant is worse, with the $p$-value of a two-sided
-sign test.}
+Tables~\ref{tab:full_traffic}--\ref{tab:full_other}; the three variants below the first four ran with seed 2021 (--: on
+ETT and Exchange every other variate is a neighbour, as in \model{}). Last column: datasets on which the variant is
+worse, with the $p$-value of a two-sided sign test.}
 \label{tab:ablation}
 \centering
 \setlength{\tabcolsep}{2.6pt}
@@ -304,10 +307,10 @@ where S-Mamba mixes its variables (Section~\ref{sec:ablation}). In the developme
 on where in the scan the signal entered---$\mathbf{B}$, $\mathbf{C}$, $\boldsymbol{\Delta}$ or the variate token gave
 7.1--8.3\%---but it did depend on training the branch jointly with S-Mamba: added to a frozen, trained S-Mamba, the same
 branch lowered the MSE on PEMS by 1.1\% on average instead of 8.5\% (Section~\sref{app:dev}). S-Mamba has to adapt to
-the lag signal for it to pay off, which a correction of the output cannot achieve. That random neighbours at their own
-peak lags are about as accurate as the ranked ones, and that adaptive kernels beat static ones on all four networks,
-points the same way: what matters is that each variable receives an aligned, input-dependent summary of a few lagged
-sources, not which sources exactly.
+the lag signal for it to pay off, which a correction of the output cannot achieve. That adaptive kernels beat static
+ones on all four networks, and that random neighbours at their own peak lags keep most of the gain of the branch on
+three of them, points the same way: what matters most is that each variable receives an aligned, input-dependent
+summary of a few lagged sources, more than which sources exactly.
 
 Traffic is the one dataset on which \model{} raises the MSE. Its sensors are of the same kind as those of the PEMS
 datasets, but its step is one hour. Table~\ref{tab:time_step} repeats the diagnostic at both steps: on the training

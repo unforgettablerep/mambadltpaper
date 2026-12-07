@@ -90,14 +90,16 @@ above the published value.}
 \adjustbox{max width=\textwidth}{\input{tables/baselines}}
 \end{table*}
 
-\paragraph{$\mathbf{B}$ alone} On the GPU, on all thirteen datasets (51 stable settings, branch at $3 \times
-10^{-3}$), the selection through $\mathbf{B}$ alone was never clearly worse than through $\mathbf{B}$, $\mathbf{C}$
-and $\boldsymbol{\Delta}$: better at all four horizons of Exchange, Electricity and Solar-Energy (by 1.8--2.9\%), level
-on PEMS, Weather and ETT ($-0.5\%$, $-0.5\%$ and $-0.1\%$), and 1.2\% worse on Traffic. $\boldsymbol{\Delta}$ enters
-the decay $\exp(\boldsymbol{\Delta}\mathbf{A})$ of every state, so a shift of it changes the memory of the whole scan;
-$\mathbf{B}$ changes only what a token writes. We chose $\mathbf{B}$ alone with these test results in view; the final
-ablation, on the corrected protocol, finds $\mathbf{B}$, $\mathbf{C}$ and $\boldsymbol{\Delta}$ together $0.2\%$ worse
-summed over seven datasets (Table~\mref{tab:ablation}).
+\paragraph{$\mathbf{B}$ alone} On the GPU, on all thirteen datasets (51 stable settings, branch at $3 \times 10^{-3}$),
+the selection through $\mathbf{B}$ alone was never clearly worse than through $\mathbf{B}$, $\mathbf{C}$ and
+$\boldsymbol{\Delta}$: better at all four horizons of Exchange, Electricity and Solar-Energy (by 1.8--2.9\%), level on
+PEMS, Weather and ETT ($-0.5\%$, $-0.5\%$ and $-0.1\%$), and 1.2\% worse on Traffic. $\boldsymbol{\Delta}$ enters the
+decay $\exp(\boldsymbol{\Delta}\mathbf{A})$ of every state, so a shift of it changes the memory of the whole scan;
+$\mathbf{B}$ changes only what a token writes. We chose $\mathbf{B}$ alone with these test results in view. The final
+ablation, on the corrected protocol and with one seed, does not repeat its lead on Exchange, Electricity and
+Solar-Energy: $\mathbf{B}$, $\mathbf{C}$ and $\boldsymbol{\Delta}$ together are better there (by 0.4--0.9\%) and on
+seven further datasets (by at most 0.9\%), worse on PEMS03 (0.1\%), PEMS07 and PEMS08 (2.0\%), and $0.2\%$ better summed
+(Table~\mref{tab:ablation}).
 
 \paragraph{Learning rate of the branch} At $3 \times 10^{-3}$ the branch trained 30 to 100 times faster than S-Mamba on
 ETT and Exchange (learning rates $3 \times 10^{-5}$ to $10^{-4}$). Adam moves every parameter by up to about its

@@ -98,10 +98,11 @@ scan as S-Mamba, with $\mathbf{B}$ passed as an input of the kernel.
 Over variate tokens, $\mathbf{B}_l$ decides what variable $l$ writes into the state from which the following variables
 are forecast (Section~\ref{sec:smamba}). With Eq.~\eqref{eq:selB}, this depends, per window, on what the neighbours of
 $l$ sent over the last $L$ steps, aligned by the kernels: the lag information shapes the cross-variable mixing itself,
-instead of being added to a forecast that the backbone has already formed. The same signal could shift
-$\mathbf{C}_l$ (what a variable reads) and $\boldsymbol{\Delta}_l$ (how far the state moves) as well; $\mathbf{B}$
-alone was as accurate as all three in the development runs and in the final ablation (Section~\ref{sec:ablation},
-Section~\sref{app:dev}), and it changes only what is written, not how the state of S-Mamba decays.
+instead of being added to a forecast that the backbone has already formed. The same signal could shift $\mathbf{C}_l$
+(what a variable reads) and $\boldsymbol{\Delta}_l$ (how far the state moves) as well; $\mathbf{B}$ alone was as
+accurate as all three in the development runs and, in the final ablation, is up to 0.9\% behind them on ten datasets and
+ahead on three, by 2.0\% on PEMS07 and PEMS08 (Section~\ref{sec:ablation}, Section~\sref{app:dev}); it changes only what
+is written, not how the state of S-Mamba decays.
 
 \subsection{Lag-Aligned Cross-Variable Loss}
 \label{sec:loss}

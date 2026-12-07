@@ -1,4 +1,4 @@
-# DLT-Mamba paper — draft v0.5
+# DLT-Mamba paper — draft v0.6
 
 Manuscript for **DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate Time Series Forecasting**, target
 journal *Neurocomputing*. DLT-Mamba keeps S-Mamba (Wang et al., *Is Mamba effective for time series forecasting?*,
@@ -7,11 +7,11 @@ lag signal shifts the input matrix B of the selective scan, plus a lag-aligned c
 (`sel_B_ll` in the code) on all thirteen datasets of the S-Mamba benchmark.
 
 Code and raw results live in the companion repository `unforgettablerep/mambadlt`; the tables and figures of this draft
-were generated from its commit `a6e0b18` (6 December 2026). The DLT study itself (code `unforgettablerep/DLT`, paper
+were generated from its commit `cfd5826` (7 December 2026). The DLT study itself (code `unforgettablerep/DLT`, paper
 `unforgettablerep/dltpaper`) is a separate manuscript.
 
-> **Status (2026-12-06).** v0.5 is **16 pages including the references** (`main.pdf`, about a sixth of the last column
-> free); the former appendices are the supplementary material (`supplementary.pdf`, 4 pages, Sections S1–S4 and Tables
+> **Status (2026-12-07).** v0.6 is **16 pages including the references** (`main.pdf`, about an eighth of the last
+> column free); the former appendices are the supplementary material (`supplementary.pdf`, 4 pages, Sections S1–S4 and Tables
 > S1–S5). It follows the writing and layout of the S-Mamba paper: three full-result tables (Tables 3–5, as S-Mamba's
 > Tables 2–4) with eleven models, the four forecast lengths and their average; the sections of S-Mamba (Experiments with
 > question-style analyses, then Conclusion and Future Work). Every result is in place, including the figure of the visual
@@ -19,6 +19,31 @@ were generated from its commit `a6e0b18` (6 December 2026). The DLT study itself
 > funding and the biographies. No number in the draft is invented: every table except Table S1 is generated from the raw
 > records of the mambadlt repository and the published tables of the S-Mamba paper, and the numbers quoted in the text are
 > printed by the generators or come from the records listed under *Sources*.
+
+## Changes from v0.5
+- **Table 8 complete for the three single-seed ablations.** Static kernels and the signal in B, C and Δ now ran on all
+  thirteen datasets and random neighbours also on Traffic (`gpu_ablation_fill`, 48 runs, and `gpu_ablation_fill_traffic`,
+  4 runs, seed 2021, uploaded on 7 December; mambadlt commit `cfd5826`). On ETT and Exchange, with at most nine
+  variates, every other variate is a neighbour (k is capped at C − 1), so random neighbours are the neighbours of
+  DLT-Mamba at the same lags; these cells stay "–" and the caption now says why instead of "not run".
+- What the new rows show (changes of the variant against DLT-Mamba, seed 2021, printed by `make_tables.py`):
+  - **Static kernels (DLT):** the input-adaptive kernels win where the branch carries its gain, on all four PEMS
+    datasets (0.5–2.5 %) and on Solar-Energy (0.3 %); static kernels are better on Electricity, Traffic, Exchange and
+    Weather (0.4–2.7 %), ETT within 0.2 %; worse in 6 of 13 (p 1.000), summed MSE −0.2 % (was +0.4 % on seven
+    datasets).
+  - **Random neighbours:** worse on PEMS03, PEMS04 and PEMS08 (1.3–5.0 %), better on Traffic, PEMS07, Electricity,
+    Weather and Solar-Energy (0.8–3.0 %); worse in 3 of 8 (p 0.727), summed MSE −0.5 % (was −0.1 %). The ranking adds
+    accuracy on three PEMS networks only; elsewhere the selection only bounds the cost of the branch.
+  - **Signal in B, C and Δ:** lower MSE on ten of 13 datasets by at most 0.9 % (p 0.092; MAE on eleven, p 0.022),
+    higher on PEMS03 (0.1 %), PEMS07 and PEMS08 (2.0 %); summed MSE −0.2 % (was +0.2 % on seven datasets). The draft
+    reports this as it is and keeps B: the site was fixed in development, choosing all three now would choose on the
+    test splits, and they are worse on two of the four PEMS networks.
+- Text changed accordingly: the ablation paragraph and the caption of Table 8 (Section 5.5), the sentence on random
+  neighbours and kernels in Section 5.6, the sentence on B in Section 4.3 (B alone is up to 0.9 % behind B, C and Δ on
+  ten datasets and ahead on three), the paragraph *B alone* of Section S1 (the final ablation does not repeat the
+  development lead of B on Exchange, Electricity and Solar-Energy), and the gaps of the evidence in Section 7 (the
+  robustness study, three of the ablations and most of the look-back study use one seed; "the look-back study uses one
+  seed" was no longer true after v0.5). Every other table and figure is unchanged.
 
 ## Changes from v0.4
 - **Fig. 2, the visual comparison, drawn from the case-study series** (`output/case_study/series.tsv`, uploaded on 6
@@ -110,7 +135,9 @@ were generated from its commit `a6e0b18` (6 December 2026). The DLT study itself
   datasets.
 - Ablation (Table 8): the loss carries the broad gain; the branch (−4.6 % to −9.8 % on top of the loss) and its lags
   (−1.1 % to −3.2 % against lag 0) carry the PEMS gain; Traffic is harmed by the branch, which the time-step diagnostic
-  (Table 9) explains.
+  (Table 9) explains. With seed 2021 on all thirteen datasets: input-adaptive kernels beat static ones where the branch
+  carries its gain (PEMS, Solar-Energy); the ranked neighbours beat random ones on three PEMS networks only; B, C and Δ
+  together are up to 0.9 % better than B alone on ten datasets and 2.0 % worse on PEMS07 and PEMS08.
 - ETT holdout (four later months that no development run used, three seeds; Table 10): −1.7 % to −1.8 % MSE on ETTh1,
   ETTh2 and ETTm2, +2.3 % on ETTm1; MAE lower in all 16 settings.
 - Cost (Table 7, Fig. 3): 1.14–1.28 times the training time of S-Mamba, 1.06–1.66 times its peak GPU memory, 0.4–1.2 %
@@ -203,6 +230,9 @@ lengths of the seed means.
 - **[TODO] Authors:** names, affiliations, ORCID, CRediT statement, declaration of generative AI use, competing
   interests, funding, repository URL in the data availability statement, biographies and photographs at acceptance.
 - **Optional, for the review:** more seeds for the robustness study (one seed now), for the look-back study beyond
-  DLT-Mamba and PatchTST on ETTm1 and Weather (three seeds now), and for the three ablations that ran on seven datasets
-  with seed 2021 (random neighbours, static kernels, the signal in B, C and Δ). Text added later (authors, funding) has
-  about a sixth of the last column of page 16.
+  DLT-Mamba and PatchTST on ETTm1 and Weather (three seeds now), and for the three ablations that ran with seed 2021
+  (random neighbours, static kernels, the signal in B, C and Δ). The most useful of these is the signal in B, C and Δ
+  with seeds 2022 and 2023 on ETTh2, Exchange, Weather, PEMS04 and PEMS08 (40 runs, about 1.6 GPU h; command in
+  `output/README.md` of mambadlt): it would show whether its lead of at most 0.9 % outside PEMS07 and PEMS08 exceeds
+  the spread over seeds. Text added later (authors, funding) has
+  about an eighth of the last column of page 16.
