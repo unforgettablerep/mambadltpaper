@@ -1,4 +1,4 @@
-# DLT-Mamba paper — draft v0.6
+# DLT-Mamba paper — draft v0.6.1
 
 Manuscript for **DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate Time Series Forecasting**, target
 journal *Neurocomputing*. DLT-Mamba keeps S-Mamba (Wang et al., *Is Mamba effective for time series forecasting?*,
@@ -10,7 +10,7 @@ Code and raw results live in the companion repository `unforgettablerep/mambadlt
 were generated from its commit `cfd5826` (7 December 2026). The DLT study itself (code `unforgettablerep/DLT`, paper
 `unforgettablerep/dltpaper`) is a separate manuscript.
 
-> **Status (2026-12-07).** v0.6 is **16 pages including the references** (`main.pdf`, about an eighth of the last
+> **Status (2026-12-14).** v0.6.1 is **16 pages including the references** (`main.pdf`, about an eighth of the last
 > column free); the former appendices are the supplementary material (`supplementary.pdf`, 4 pages, Sections S1–S4 and Tables
 > S1–S5). It follows the writing and layout of the S-Mamba paper: three full-result tables (Tables 3–5, as S-Mamba's
 > Tables 2–4) with eleven models, the four forecast lengths and their average; the sections of S-Mamba (Experiments with
@@ -19,6 +19,19 @@ were generated from its commit `cfd5826` (7 December 2026). The DLT study itself
 > funding and the biographies. No number in the draft is invented: every table except Table S1 is generated from the raw
 > records of the mambadlt repository and the published tables of the S-Mamba paper, and the numbers quoted in the text are
 > printed by the generators or come from the records listed under *Sources*.
+
+## Changes from v0.6
+- **The seeds of Table 8 stated correctly.** The caption said that the first four variants had the seeds of Tables
+  3–5; in the records (`output/ablation/final.tsv` of mambadlt) only w/o loss and S-Mamba also ran with seeds 2022
+  and 2023 on PEMS04, PEMS08, Weather, ETTh2 and Exchange. W/o branch, w/o lags and w/o loss neighbours ran with seed
+  2021 only, like the three variants below them. Every number was right, because each change is computed on the seeds
+  that the variant shares with DLT-Mamba. Only the description of the seeds was wrong. Changed:
+  - the caption of Table 8: "Seed 2021, and for w/o loss and S-Mamba the seeds of Tables 3–5";
+  - the paragraph *Neighbours, kernels and the parameters of the scan* (Section 5.5) opens with "Three further
+    ablations change the branch" instead of "Three further ablations ran with seed 2021";
+  - the gaps of the evidence in Section 7: "six of seven ablations" use one seed, not "three of the ablations".
+- The layout is unchanged: still 16 pages, every page breaks as in v0.6, and the last column has as much free space
+  as before.
 
 ## Changes from v0.5
 - **Table 8 complete for the three single-seed ablations.** Static kernels and the signal in B, C and Δ now ran on all

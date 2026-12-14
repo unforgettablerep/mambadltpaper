@@ -270,7 +270,7 @@ Traffic and 4.2\% on PEMS08, whose MAE it lowers by 0.6\% and whose seed spread 
 The loss is therefore best read as a robust objective with a cross-variable consistency term that helps where the lagged
 relations of the training split hold; its weight was not tuned (Section~\ref{sec:sensitivity}).
 
-\emph{Neighbours, kernels and the parameters of the scan.} Three further ablations ran with seed 2021. Input-adaptive
+\emph{Neighbours, kernels and the parameters of the scan.} Three further ablations change the branch. Input-adaptive
 kernels beat static ones where the branch carries its gain, on all four PEMS datasets (by 0.5--2.5\%) and on
 Solar-Energy (0.3\%); static kernels are better on Electricity, Traffic, Exchange and Weather (by 0.4--2.7\%), and on
 ETT the two are within 0.2\% (summed MSE $-0.2\%$). Random neighbours at their own peak lags are worse than the ranking
@@ -288,10 +288,10 @@ component is removed or replaced (positive: the variant is worse than \model). W
 S-Mamba trained with the loss of Eq.~\eqref{eq:lagloss}; w/o lags: all neighbours at lag 0, in the branch and in the
 loss; w/o loss neighbours: $(1 - \lambda)\,\mathrm{MSE} + \lambda\,\mathrm{MAE}$; random neighbours: $k$ random sources
 at their peak lags; static kernels: \dlt{} instead of \dltdyn{} in the branch; signal in $\mathbf{B}$, $\mathbf{C}$,
-$\boldsymbol{\Delta}$: Eq.~\eqref{eq:selB} applied to all three; S-Mamba: neither branch nor loss. Same seeds as
-Tables~\ref{tab:full_traffic}--\ref{tab:full_other}; the three variants below the first four ran with seed 2021 (--: on
-ETT and Exchange every other variate is a neighbour, as in \model{}). Last column: datasets on which the variant is
-worse, with the $p$-value of a two-sided sign test.}
+$\boldsymbol{\Delta}$: Eq.~\eqref{eq:selB} applied to all three; S-Mamba: neither branch nor loss. Seed 2021, and for
+w/o loss and S-Mamba the seeds of Tables~\ref{tab:full_traffic}--\ref{tab:full_other} (--: on ETT and Exchange every
+other variate is a neighbour, as in \model{}). Last column: datasets on which the variant is worse, with the $p$-value
+of a two-sided sign test.}
 \label{tab:ablation}
 \centering
 \setlength{\tabcolsep}{2.6pt}
