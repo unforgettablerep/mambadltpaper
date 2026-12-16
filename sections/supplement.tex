@@ -1,4 +1,4 @@
-\section{Development of the Configuration}
+\section{Development of the configuration}
 \label{app:dev}
 The configuration of \model{} was fixed in development runs before the final evaluation of Section~\mref{sec:exp}.
 This section states what was tried, what was chosen and on which data. The development runs used the official data
@@ -148,7 +148,7 @@ settings run under both protocols, the test MSE moved by a median of $+0.3\%$ (m
 benchmark test splits, those splits are development data for these two choices; the ETT holdout of
 Section~\mref{sec:holdout} is the independent test.
 
-\section{Look-Back Study}
+\section{Look-back study}
 \label{app:lookback}
 Table~\ref{tab:lookback} gives the values of Fig.~\mref{fig:lookback} (seed 2021). With this seed, PatchTST is ahead of
 \model{} on ETTm1 and Weather at look-backs of 192 steps and more, by small margins (0.1--1.9\%); both models were
@@ -160,12 +160,12 @@ ahead at all three look-backs (by 0.2--1.9\%; at 720 steps in every seed). S-Mam
 seed 2021 only.
 
 
-\section{Robustness Study}
+\section{Robustness study}
 \label{app:robustness}
 Table~\ref{tab:robustness} gives the values of Fig.~\mref{fig:robustness}.
 
 
-\section{Reproduction of the Baselines}
+\section{Reproduction of the baselines}
 \label{app:baselines}
 The efficiency and look-back studies use our runs of S-Mamba, iTransformer, PatchTST and DLinear: the model code of
 their official repositories in our code base, with their official settings and the protocol of
@@ -183,4 +183,91 @@ models with the same settings, in the code base of an earlier study of the distr
 0.484 and 0.577, so the port is not the cause; with its official settings, iTransformer reaches its lowest validation
 loss after the first epoch on PEMS08 at $H = 96$ (early stopping after the fourth). On PEMS08 the comparison of \model{} with iTransformer and PatchTST
 therefore says little; on the other datasets it holds.
+
+
+
+\section{Road networks: screening, data and learning rates}
+\label{app:road}
+\paragraph{Screening} Before any model ran on a candidate, six public networks were screened with the lead--lag
+diagnostic of Table~\mref{tab:time_step} (ridge forecasts from a variable's own window, look-back 96, horizon 24, and a
+ridge correction from the windows of its $k = 8$ CCF neighbours of the training split). The criterion was fixed
+beforehand: (1) at least as many lagged neighbour pairs (peak at lag 1 or more) as PEMS08, the benchmark network with
+the most (40.1\%); (2) a neighbour correction that lowers the test MSE by at least 10\%; (3) at least 100 variables.
+Table~\ref{tab:screen} gives the result. METR-LA and Seattle Loop (the year 2015) pass. PEMS-BAY, the Shanghai metro
+and the PM2.5 stations have too few lagged pairs, and the neighbours of the PM2.5 stations and of the wind farms raise
+the test MSE. Seattle was then cut to January--April 2015, about as long as METR-LA, because the whole year would have
+cost three times the GPU time. The cut was made for the cost, before any model ran on Seattle, and the four months were
+screened afterwards, the only window screened: with 39.0\% lagged pairs they miss criterion (1) by the letter, and their
+neighbours lower the test MSE by 22.1\%. Their lags are short: 2.9\% of the pairs peak at three steps or more, against
+13.8\% on METR-LA and 18.2\% on PEMS08.
+
+\begin{table*}[pos=t]
+\caption{Screening of the candidate networks with the lead--lag diagnostic of Table~\mref{tab:time_step}, before any
+model ran on them; PEMS08 and PEMS04 are the references of the benchmark. Peak $|\rho|$: mean absolute
+cross-correlation of the selected pairs at their peak; lag $\geq 1$, lag $\geq 3$: share of the pairs that peak at a lag
+of at least one or three steps; test: change of the test MSE that the neighbour correction brings. Passes: the
+criterion of Section~\ref{app:road}. The first four months of Seattle were screened after the cut.}
+\label{tab:screen}
+\centering
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth}{\input{tables/screen}}
+\end{table*}
+
+\paragraph{Data} Both networks record speed every five minutes. METR-LA is the file of DCRNN~\cite{li2018dcrnn},
+which marks a missing reading with zero: 8.11\% of the readings, among them steps at which every sensor is missing. We
+store them as missing, fill them from earlier rows as the gaps of PEMS, and keep every step, since dropping the dark
+steps would join the series across the gaps; the scores of Table~\mref{tab:road} therefore include the filled readings.
+Seattle Loop~\cite{cui2020seattle} has no missing readings in the months used.
+
+\paragraph{Learning rates} Neither network has official settings. The architecture of every model follows the rule of
+Section~\mref{sec:setup}, and the learning rate is chosen per model, dataset and horizon on the validation loss, in the
+same way for every model. A coarse scan on the CPU (seed 2021; $3 \times 10^{-5}$, $10^{-4}$, $3 \times 10^{-4}$,
+$10^{-3}$ and $3 \times 10^{-3}$; one epoch on every tenth window of each split) takes the rate with the lowest
+validation loss; this rate and its two neighbours on the ladder $\ldots, 10^{-4}, 3 \times 10^{-4}, 10^{-3}, \ldots$
+form the range of the GPU runs (seed 2021, 20 epochs, patience 3, every window). Where the best rate lay at an edge of
+the rates tried, the next rate past that edge was run as well, until the best rate had a tried rate on either side; a
+short run on the CPU rewards fast early progress, and the full runs often preferred another rate.
+Table~\ref{tab:road_lr} gives the chosen rates. Every rate has a tried rate on either side except DLinear's on METR-LA
+at $H = 96$, which reached the end of the ladder; the validation loss of DLinear barely depends on the rate. \model{}
+and its variant take the rate of S-Mamba, as on the benchmark they take its official one.
+
+\begin{table*}[pos=t]
+\caption{Learning rates chosen on the validation loss for the road networks, per model, dataset and forecast length
+(Section~\ref{app:road}); \model{} and its variant take the rate of S-Mamba.}
+\label{tab:road_lr}
+\centering
+\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\textwidth}{\input{tables/road_lr}}
+\end{table*}
+
+%% The table of Section S6 is placed here so that it floats to the top of the next page, before the references.
+\begin{table*}[pos=t]
+\caption{Visualisation of forecasts: scaled MSE of S-Mamba, \model{} without the loss and \model{} on the chosen test
+window of Fig.~\mref{fig:case} ($H = 96$, seed 2021): on the shown variable (channel), over all variables of the
+window, and over the whole test split (equal to the final evaluation). PEMS04, PEMS08, ETTm1 and Electricity: windows
+chosen where \model{} is better; Traffic: the window where it loses most. The best result of each group is in
+\best{bold red}.}
+\label{tab:case}
+\centering
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth}{\input{tables/case_study}}
+\end{table*}
+
+
+\section{Visualisation of forecasts}
+\label{app:case}
+The shown variable of Fig.~\mref{fig:case} is the target column (OT) on ETTm1, Electricity and Traffic; on PEMS04 and
+PEMS08 it is the sensor whose strongest neighbour on the training split peaks at a non-zero lag with the largest
+correlation, chosen before any forecast (sensors 241 and 8, whose neighbours 165 and 112 lead them by one step). The
+window was chosen after the forecasts: among every fourth test window, one in which \model{} beats S-Mamba and the
+model without the loss by at least 5\% on the shown variable and over all variables and in which the target moves, the
+one with the lowest error of \model{}; on Traffic, the window in which \model{} loses most against S-Mamba, the worst
+window by construction. On PEMS04, S-Mamba stays above the falling flow (mean error $+9.6\%$ of the range of the
+target), which both models with the branch follow.
+
+Table~\ref{tab:case} gives the errors of these windows. On PEMS04, the branch without the loss
+already captures most of the gain on the shown sensor (0.0298 against S-Mamba's 0.0873); on PEMS08, it is no better
+than S-Mamba on this sensor (0.1270 against 0.1215) but better over all sensors of the window (0.1337 against 0.1931),
+and the loss adds the gain on the sensor (0.0470). On ETTm1 the model without the loss matches S-Mamba on the shown
+variable and the gain comes with the loss; on Electricity both parts contribute.
 

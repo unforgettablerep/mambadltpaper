@@ -1,19 +1,19 @@
 \section{Preliminaries}
 \label{sec:prelim}
 
-\subsection{Problem Statement}
+\subsection{Problem statement}
 \label{sec:problem}
 Given a look-back window $X = [x_1, \ldots, x_C]^\top \in \R^{C \times T}$ of $C$ variables, where $x_i \in \R^T$ is
 the history of variable $i$, multivariate forecasting predicts the next $H$ steps $Y = [y_1, \ldots, y_C]^\top \in
-\R^{C \times H}$. We write $x_i(t)$ for the value of variable $i$ at position $t \in \{1, \ldots, T\}$ of the window
-and $\varepsilon_i(t) = \hat{y}_i(t) - y_i(t)$, $t \in \{1, \ldots, H\}$, for the forecast error. Throughout the
-paper, $T = 96$ and $H \in \{96, 192, 336, 720\}$ ($H \in \{12, 24, 48, 96\}$ on the PEMS datasets), the setting of
-the S-Mamba benchmark~\cite{wang2025smamba}; Section~\ref{sec:lookback} varies $T$. As usual on this
+\R^{C \times H}$. We write $x_i(t)$ for the value of variable $i$ at position $t \in \{1, \ldots, T\}$ of the window and
+$\varepsilon_i(t) = \hat{y}_i(t) - y_i(t)$, $t \in \{1, \ldots, H\}$, for the forecast error. Throughout the paper, $T =
+96$ and $H \in \{96, 192, 336, 720\}$ ($H \in \{12, 24, 48, 96\}$ on the PEMS datasets and the road networks), the
+setting of the S-Mamba benchmark~\cite{wang2025smamba}; Section~\ref{sec:lookback} varies $T$. As usual on this
 benchmark~\cite{kim2022revin}, the model sees every window normalised, $\xt_i = (x_i - \mu_i)/\sigma_i$ with the mean
 $\mu_i$ and standard deviation $\sigma_i$ of $x_i$, and its forecast is mapped back with $\sigma_i$ and $\mu_i$; all
 windows and signals below are on this normalised scale.
 
-\subsection{Selective State Space Models and S-Mamba}
+\subsection{Selective state space models and S-Mamba}
 \label{sec:smamba}
 A Mamba block~\cite{gu2023mamba} maps a sequence of tokens to a sequence of the same length. It projects the token at
 position $l$ to an input $v_l \in \R^{d_{\mathrm{inner}}}$ (a linear map, a short causal convolution and a SiLU) and,
@@ -41,7 +41,7 @@ Eq.~\eqref{eq:ssm} is the cross-variable step of S-Mamba: $\mathbf{B}_l$ decides
 state that the following variables read, and the reverse block does the same in the other direction. Each token is
 the embedding of a whole window; nothing in the scan relates the time steps of one variable to those of another.
 
-\subsection{Distributed-Lag Models}
+\subsection{Distributed-lag models}
 \label{sec:dlm}
 In a distributed-lag regression~\cite{almon1965,box2015}, the effect of a regressor $x_j$ on a response $y_i$ is a
 whole lag profile,

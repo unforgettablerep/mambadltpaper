@@ -7,7 +7,7 @@ Every number is computed from the stores; the script also prints the derived num
 tests over the datasets, ratios), so the manuscript can be checked.
 
 datasets.tex           dataset statistics (counted on the data files; ETT holdout rows from
-                       output/mechanism/holdout_checks.json)
+                       output/mechanism/holdout_checks.json; the road networks from output/mechanism/screen_lag.json)
 full_traffic.tex,      the three result tables of the S-Mamba paper (its Tables 2-4: Traffic and PEMS; ETT; Electricity,
 full_ett.tex,          Exchange, Weather and Solar-Energy), four horizons and Avg, eleven models: DLT-Mamba run in our code
 full_other.tex         base and the ten models of the S-Mamba paper as published there (our S-Mamba runs, the paired
@@ -19,7 +19,15 @@ efficiency.tex         MSE, parameters, training time, memory and inference time
                        S-Mamba paper                       output/efficiency/efficiency.tsv, output/ablation/final.tsv
 sensitivity.tex        one setting of DLT-Mamba changed at a time, H = 96, three seeds   output/hyperparam/sensitivity.tsv
 case_study.tex         the test windows of the case study                                output/case_study/windows.tsv
-time_step.tex          lead-lag diagnostic at 5 minutes and 1 hour (PEMS, Traffic)       output/mechanism/time_step.json
+time_step.tex          lead-lag diagnostic at 5 minutes and 1 hour (PEMS, Traffic), and on the road networks
+                                          output/mechanism/time_step.json, output/mechanism/screen_lag.json
+road.tex               the lag-rich road networks METR-LA and Seattle: DLT-Mamba, its variants and four baselines,
+                       three seeds, every model at its learning rate chosen on validation
+                                          output/speed/speed.tsv, speed_lr.tsv (scripts/ablation/speed_table.py)
+road_lr.tex            the learning rates chosen on validation for the road networks (supplementary material)
+                                          src/configs/selected_lr.json
+screen.tex             the model-free screening of the candidate road and sensor networks (supplementary material)
+                                          output/mechanism/screen_lag.json
 lookback.tex           look-back 48 to 720 at H = 96, five models                         output/lookback/lookback.tsv
 lookback_seeds.tex     the same for DLT-Mamba and PatchTST over three seeds (ETTm1, Weather)   output/lookback/lookback.tsv
 robustness.tex         zero-shot Gaussian noise and missing values                        output/robustness/robustness.tsv
@@ -34,8 +42,8 @@ from pathlib import Path
 from scipy.stats import binomtest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from results import (COMPARED, DS_ALL, PAPER_OF, PUB_NAME, PUBLISHED, SEED, Stores, change, dsn,  # noqa: E402
-                           horizons, mean_of)
+from results import (COMPARED, DS_ALL, PAPER_OF, PUB_NAME, PUBLISHED, SEED, SPEED_DS, Stores, change, dsn,  # noqa: E402
+                     horizons, mean_of)
 
 S = Stores(sys.argv[1])
 OUT = Path(sys.argv[2])
@@ -107,6 +115,11 @@ DATASETS = [('Traffic', 862, 17544, '1 hour', '7:1:2'), ('PEMS03', 358, 26208, '
             ('Solar-Energy', 137, 52560, '10 min', '7:1:2')]
 HOLD_ROWS = {ds: v['periods']['holdout']['rows'] for ds, v in S.mechanism('holdout_checks').items()}
 print('\n== datasets; ETT holdout rows:', HOLD_ROWS)
+SCREEN = {r['name']: r for r in S.mechanism('screen_lag')}
+ROAD = {'METR-LA': SCREEN['METR-LA'], 'Seattle': SCREEN['Seattle, January-April']}   # the rows of the screening that are used
+for ds, r in ROAD.items():
+    print(f"  {ds}: {r['variables']} variates, {r['steps']} steps of {r['step']}, filled (missing) readings "
+          f"{100 * r['filled']:.2f} %")
 
 
 def thousands(n):
@@ -124,6 +137,10 @@ for name, c, n, gran, split in DATASETS:
         months = {'ETTm': 12 * 30 * 24 * 4, 'ETTh': 12 * 30 * 24}[name[:4]]     # 12 months of 30 days in the loader
         assert months * 20 // 12 + HOLD_ROWS[pair[0]] == n, (name, months, n)
     lines.append(f'{name} & {c} & {thousands(n)} & {gran} & {split} & {hold} \\\\')
+lines.append(r'\midrule')
+for ds, r in ROAD.items():                       # split 6:2:2 as on PEMS (the loader of the road networks is that of PEMS)
+    assert r['step'] == '5 min', r
+    lines.append(f"{dsn(ds)} & {r['variables']} & {thousands(r['steps'])} & 5 min & 6:2:2 & -- \\\\")
 lines += [r'\bottomrule', r'\end{tabular}']
 write('datasets.tex', lines)
 
@@ -651,9 +668,131 @@ for t in TS:
                  f"{100 * t['lag0_share']:.0f} & {tpct(t['nb_test'])} & {tpct(t['nb_train'])} \\\\")
     print(f"  {t['series']}: peak |CCF| {t['ccf_peak']:.3f}, lag 0 {100 * t['lag0_share']:.1f} %, neighbour correction test "
           f"{pct(t['nb_test'])}, train {pct(t['nb_train'])}")
+lines.append(r'\midrule')
+for ds, r in ROAD.items():                       # the same diagnostic (shared ridge forecaster, look-back 96, horizon 24)
+    lines.append(f"{dsn(ds)}, 5 minutes & {r['variables']} & {thousands(r['steps'])} & {r['ccf_peak']:.2f} & "
+                 f"{100 * r['lag0_share']:.0f} & {tpct(r['nb_test'])} & {tpct(r['nb_train'])} \\\\")
+for name in ('PEMS08', 'PEMS04', 'METR-LA', 'Seattle, January-April'):
+    r = SCREEN[name]
+    print(f"  screening, {name}: peak |CCF| {r['ccf_peak']:.3f}, lag 0 {100 * r['lag0_share']:.1f} %, lag >= 1 "
+          f"{100 * r['lag_ge1_share']:.1f} %, lag >= 3 {100 * r['lag_ge3_share']:.1f} %, neighbour correction test "
+          f"{pct(r['nb_test'])}, train {pct(r['nb_train'])}")
 lines += [r'\bottomrule', r'\end{tabular}']
 write('time_step.tex', lines)
+
+# The screening of the candidate road and sensor networks (supplement): every candidate of screen_lag.json, the
+# references PEMS08 and PEMS04 first. The criterion, fixed before any model ran on a candidate: lagged pairs (peak at
+# lag 1 or more) at least PEMS08's share, a neighbour correction of the test MSE of at least 10 %, at least 100 variables.
+REF = SCREEN['PEMS08']['lag_ge1_share']
+lines = [r'\begin{tabular}{l|c|r|r|c|c|c|c|c}', r'\toprule',
+         r'Series & Step & Variates & Steps & Peak $|\rho|$ & Lag $\geq 1$ (\%) & Lag $\geq 3$ (\%) & Test (\%) & Passes \\',
+         r'\midrule']
+SCREEN_NAMES = {'Seattle': 'Seattle, 2015', 'Seattle, January-April': 'Seattle, January--April 2015',
+                'SHMETRO': 'Shanghai metro', 'China PM2.5': 'PM2.5, 218 stations'}
+for r in S.mechanism('screen_lag'):
+    ok = r['lag_ge1_share'] >= REF and r['nb_test'] <= -0.10 and r['variables'] >= 100
+    if not r.get('reference'):
+        assert ok == r['qualifies'], r['name']
+    verdict = 'reference' if r.get('reference') else ('yes' if ok else 'no')
+    lines.append(f"{SCREEN_NAMES.get(r['name'], r['name'])} & {r['step']} & {r['variables']} & {thousands(r['steps'])} & "
+                 f"{r['ccf_peak']:.2f} & {100 * r['lag_ge1_share']:.1f} & {100 * r['lag_ge3_share']:.1f} & "
+                 f"{tpct(r['nb_test'])} & {verdict} \\\\")
+    if r['name'] == 'PEMS04':
+        lines.append(r'\midrule')
+    print(f"  screening table, {r['name']}: lag >= 1 {100 * r['lag_ge1_share']:.1f} %, test {pct(r['nb_test'])}, "
+          f"{r['variables']} variables -> {verdict}")
+lines += [r'\bottomrule', r'\end{tabular}']
+write('screen.tex', lines)
 LS = S.mechanism('lag_structure')
 print('  lag structure of the selected pairs (training split):', {d: (round(100 * v['lag0_share'], 1), v['median_abs_lag']) for d, v in LS.items()})
 print('  ETT periods (holdout checks): lag-0 share and median non-zero lag:',
       {d: (round(100 * v['lag0_share'], 1), v['median_nonzero_lag']) for d, v in S.mechanism('holdout_checks').items()})
+
+# ===================================================================================== lag-rich road networks (Section 5.5)
+# METR-LA and Seattle Loop (its first four months), three seeds; every model at the learning rate chosen on validation
+# (the variants of DLT-Mamba at S-Mamba's): the cells of scripts/ablation/speed_table.py of the mambadlt repository.
+# DLT-Mamba and the four re-run baselines are ranked; the variants of DLT-Mamba that ran on every setting follow, unranked.
+print('\n== lag-rich road networks: mean of three seeds, every model at its learning rate chosen on validation')
+SP, SP_LEFT, SP_LR, SP_PROV = S.speed()
+assert not SP_PROV, f'learning rates not final: {sorted(SP_PROV)}'
+SP_MODELS = ['sel_B_ll', 'smamba', 'itransformer', 'patchtst', 'dlinear']
+SP_VARIANTS = [(v, lab) for v, lab in (('sel_B_nolag_ll', r'w/o lags$^{\dagger}$'), ('smamba_ll', r'w/o branch$^{\ddagger}$'))
+               if all(SP.get((d, H), {}).get(v) for d in SPEED_DS for H in horizons(d))]
+SP_ARMS = SP_MODELS + [v for v, _ in SP_VARIANTS]
+print('  rows left out:', dict(SP_LEFT) or 'none', '; variants with every setting:', [v for v, _ in SP_VARIANTS])
+print('  seeds per setting:', {a: sorted({len(SP[(d, H)].get(a, {})) for d in SPEED_DS for H in horizons(d)}) for a in SP_ARMS})
+
+
+def sp_value(arm, ds, H):
+    if H == 'Avg':
+        return S.avg(SP, ds, arm)
+    c = SP[(ds, H)].get(arm)
+    return tuple(mean_of(c.values(), k) for k in ('mse', 'mae')) if c else None
+
+
+NSP = 2 + 2 * len(SP_ARMS)
+lines = [r'\begin{tabular}{c|c|' + '|'.join(['cc'] * len(SP_ARMS)) + '}', r'\toprule',
+         r'\multicolumn{2}{c|}{Models} & ' + ' & '.join(
+             r'\multicolumn{2}{c' + ('|' if i < len(SP_ARMS) - 1 else '') + '}{' + lab + '}'
+             for i, lab in enumerate([NAME[a] for a in SP_MODELS] + [lab for _, lab in SP_VARIANTS])) + r' \\',
+         ' '.join(r'\cmidrule(lr){' + f'{3 + 2 * i}-{4 + 2 * i}' + '}' for i in range(len(SP_ARMS))),
+         r'\multicolumn{2}{c|}{Metric} & ' + ' & '.join(['MSE & MAE'] * len(SP_ARMS)) + r' \\', r'\midrule']
+sp_best = collections.Counter()
+for di, ds in enumerate(SPEED_DS):
+    rows = []
+    for H in list(horizons(ds)) + ['Avg']:
+        vals = [sp_value(a, ds, H) for a in SP_MODELS]
+        cols = [marked([v[j] for v in vals]) for j in (0, 1)]
+        for j, metric in enumerate(('MSE', 'MAE')):
+            best = min(SP_MODELS, key=lambda a: sp_value(a, ds, H)[j])
+            sp_best[(metric, 'Avg' if H == 'Avg' else 'H', best)] += 1
+        var = [f'{sp_value(v, ds, H)[j]:.3f}' for v, _ in SP_VARIANTS for j in (0, 1)]
+        rows.append(f' & {H} & ' + ' & '.join(f'{a} & {b}' for a, b in zip(*cols)) + ''.join(f' & {x}' for x in var) + r' \\')
+        print(f'  {ds:8s} {H!s:4s} ' + ', '.join(f'{a} {sp_value(a, ds, H)[0]:.4f}/{sp_value(a, ds, H)[1]:.4f}' for a in SP_ARMS))
+    lines.append(r'\multirow{5}{*}{\rotatebox{90}{' + dsn(ds) + '}}' + rows[0])
+    lines += rows[1:4] + [r'\cmidrule(lr){2-' + str(NSP) + '}', rows[4]]
+    if di < len(SPEED_DS) - 1:
+        lines.append(r'\midrule')
+lines += [r'\bottomrule', r'\end{tabular}']
+write('road.tex', lines)
+print('  lowest of the five models (horizons; Avg):', {k: c for k, c in sorted(sp_best.items())})
+for ds in SPEED_DS:
+    for j, metric in enumerate(('MSE', 'MAE')):
+        other = min((a for a in SP_MODELS if a != 'sel_B_ll'), key=lambda a: sp_value(a, ds, 'Avg')[j])
+        print(f'  {ds} Avg {metric}: DLT-Mamba {sp_value("sel_B_ll", ds, "Avg")[j]:.4f} against the best other model '
+              f'{NAME[other]} {sp_value(other, ds, "Avg")[j]:.4f} ({pct(sp_value("sel_B_ll", ds, "Avg")[j] / sp_value(other, ds, "Avg")[j] - 1)})')
+SP_CONTRASTS = [('sel_B_ll', 'smamba', 'DLT-Mamba vs S-Mamba'), ('sel_B_ll', 'sel_B_nolag_ll', 'lags: DLT-Mamba vs w/o lags'),
+                ('sel_B_nolag_ll', 'smamba', 'w/o lags vs S-Mamba'), ('smamba_ll', 'smamba', 'loss: w/o branch vs S-Mamba'),
+                ('sel_B_ll', 'smamba_ll', 'branch: DLT-Mamba vs w/o branch'), ('sel_B_ll', 'itransformer', 'DLT-Mamba vs iTransformer')]
+for ds in SPEED_DS:
+    for x, y, lab in SP_CONTRASTS:
+        if not all(SP[(ds, H)].get(x) and SP[(ds, H)].get(y) for H in horizons(ds)):
+            print(f'  {ds} {lab}: not every setting has both arms')
+            continue
+        m = S.ds_change(SP, ds, x, y)
+        per = [change(SP[(ds, H)], x, y) for H in horizons(ds)]
+        pairs = [(SP[(ds, H)][x][sd], SP[(ds, H)][y][sd]) for H in horizons(ds) for sd in sorted(SP[(ds, H)][x]) if sd in SP[(ds, H)][y]]
+        seeds = {H: ', '.join(f'{100 * (SP[(ds, H)][x][sd]["mse"] / SP[(ds, H)][y][sd]["mse"] - 1):+.1f}'
+                              for sd in sorted(SP[(ds, H)][x]) if sd in SP[(ds, H)][y]) for H in horizons(ds)}
+        print(f'  {ds} {lab}: {pct(m[0])} / {pct(m[1])}; MSE per horizon ' +
+              ', '.join(f'{H}: {pct(c[0])} ({seeds[H]})' for H, c in zip(horizons(ds), per)) +
+              f'; runs lower MSE {sum(a["mse"] < b["mse"] for a, b in pairs)}/{len(pairs)}, MAE {sum(a["mae"] < b["mae"] for a, b in pairs)}/{len(pairs)}')
+
+# the learning rates chosen on validation (supplementary material)
+print('\n== learning rates chosen on validation for the road networks')
+LR_MODELS = [('S_Mamba', r'S-Mamba, \model{}'), ('iTransformer', 'iTransformer'), ('PatchTST', 'PatchTST'), ('DLinear', 'DLinear')]
+
+
+def sci(x):
+    m, e = f'{x:.0e}'.split('e')
+    return f'${m}{{\\times}}10^{{{int(e)}}}$' if m != '1' else f'$10^{{{int(e)}}}$'
+
+
+lines = [r'\begin{tabular}{l|cccc|cccc}', r'\toprule',
+         r'Dataset & \multicolumn{4}{c|}{' + dsn(SPEED_DS[0]) + r'} & \multicolumn{4}{c}{' + dsn(SPEED_DS[1]) + r'} \\',
+         r'Horizon & ' + ' & '.join(str(H) for d in SPEED_DS for H in horizons(d)) + r' \\', r'\midrule']
+for m, lab in LR_MODELS:
+    lines.append(lab + ' & ' + ' & '.join(sci(SP_LR[m][d][H]) for d in SPEED_DS for H in horizons(d)) + r' \\')
+    print(f'  {m}: ' + '; '.join(f'{d} ' + ', '.join(f'{H}: {SP_LR[m][d][H]:g}' for H in horizons(d)) for d in SPEED_DS))
+lines += [r'\bottomrule', r'\end{tabular}']
+write('road_lr.tex', lines)

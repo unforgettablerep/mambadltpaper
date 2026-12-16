@@ -1,39 +1,37 @@
+\section{Limitations and future work}
+\label{sec:future}
+First, the branch is harmful where the lags are averaged away and the variables are many: on Traffic it raises the MSE
+by 11.0\% (Section~\ref{sec:why}). A rule that keeps the branch quiet where the training split shows no lag structure,
+computed from the training data like the neighbours rather than chosen per dataset, would remove this harm without a
+dataset-dependent configuration; the validation switch we tried in development did not (Section~\sref{app:dev}).
+Second, the lags count on PEMS only: on METR-LA and Seattle Loop, neighbours at lag 0 are as accurate, and the screening
+that chose these networks predicts neither this nor the size of the gain (Section~\ref{sec:road}). When lags add to a
+channel-dependent backbone is open, and so is the share of the loss on these networks, where S-Mamba trained with the
+loss alone has not been run. Third, \model{} is one backbone. Mamba forecasters that scan along
+time~\cite{ahamed2024timemachine,liang2024bimamba}, whose state sees the past only through the recurrence, are where
+lag-aligned inputs to the selection could add more, and the shift of Eq.~\eqref{eq:selB} applies to them unchanged.
+Fourth, the loss makes the model more sensitive to heavily masked inputs (Section~\ref{sec:robustness}); training with
+masked windows, or a neighbour term that discounts missing sources, may remove this fragility, and METR-LA, whose
+missing readings are filled and scored, is a natural test.
+
+The evidence also has gaps. Three seeds were run on five benchmark datasets only, and the robustness study, six of seven
+ablations and most of the look-back study use one seed. The other baselines are compared on the benchmark through their
+published results; our runs of them reproduce these on most settings, but not DLinear on Electricity and Traffic or
+iTransformer and PatchTST on PEMS08 (Section~\sref{app:baselines}). Finally, the memory overhead grows with the number
+of variables (1.6 times that of S-Mamba on the three largest datasets), and the neighbour selection costs $O(LC^2n)$
+once; networks with many thousands of variables would need sampling or sketching of the cross-correlations.
+
 \section{Conclusion}
 \label{sec:conclusion}
-Cross-variable effects in multivariate time series arrive after a delay and spread over several steps, yet the selective
-scan of S-Mamba sees no lags. We have presented \model{}, which brings lagged cross-variable information into this scan:
-a distributed-lag transfer branch summarises what a few neighbours of every variable sent over the last $L$ steps,
-through multi-lag kernels from a shared, input-adaptive lag basis; the summary shifts the input matrix $\mathbf{B}$ of
-the scan, and a lag-aligned loss penalises disagreements between the error of a variable and the lagged errors of its
-neighbours. With one configuration on all thirteen datasets of the S-Mamba benchmark, \model{} lowers the MSE of
-S-Mamba, run under the same protocol, on twelve datasets and the MAE on all thirteen, for 0.4--1.2\% more parameters and
-1.14--1.28 times the training time; against the ten published models of the S-Mamba benchmark it has the lowest average
-MSE on five datasets and the lowest average MAE on nine. The ablations separate two effects: the loss carries a broad
-gain of a few percent, and the branch with its lags carries the gain of 8.9--11.5\% on the four PEMS sensor networks,
-where the neighbours of a sensor carry information that its own window does not. On four later months of the ETT data
-that no development run used, the gain over S-Mamba holds on three of the four datasets. Placed in the selection of the
-scan rather than added to the output, lagged neighbour information lets a Mamba forecaster use the delays with which
-variables affect each other, at little cost.
-
-\section{Future Work}
-\label{sec:future}
-The limitations of \model{} point to the next steps. First, the branch is harmful where the lags are averaged away and
-the variables are many: on Traffic it raises the MSE by 11.0\% (Section~\ref{sec:why}). A rule that keeps the branch
-quiet where the training split shows no lag structure, computed from the training data like the neighbours themselves
-rather than chosen per dataset, would remove this harm without a dataset-dependent configuration; the validation
-switch we tried in development did not (Section~\sref{app:dev}). Second, \model{} is one backbone: the
-lag-conditioned selection needs a selective scan over variate tokens, and we have not tested it in other state space
-forecasters. Mamba forecasters that scan along time~\cite{ahamed2024timemachine,liang2024bimamba}, in which the state at
-a step sees the past only through the recurrence, are where lag-aligned inputs to the selection could add more
-information, and the shift of Eq.~\eqref{eq:selB} applies to them unchanged. Third, the loss makes the model more
-sensitive to heavily masked inputs on ETTm2 and PEMS04 (Section~\ref{sec:robustness}); training with masked windows, or
-a neighbour term that discounts missing sources, may remove this fragility.
-
-The evidence also has gaps that more runs would close. Three seeds were run on five datasets only; the robustness study,
-six of seven ablations and most of the look-back study use one seed. The baselines other than S-Mamba are compared
-through their published results; our own runs of them, used in the efficiency and look-back studies, reproduce the
-published numbers on most settings, but not DLinear on Electricity and Traffic or iTransformer and PatchTST on PEMS08
-(Section~\sref{app:baselines}). Finally, the memory overhead grows with the number of variables (1.6 times that of
-S-Mamba on the three largest datasets), and the neighbour selection costs $O(LC^2n)$ once; networks with many thousands
-of variables, where the reach of Mamba over many variates matters most, would need sampling or sketching of the
-cross-correlations.
+\model{} brings lagged cross-variable information into the selective scan of S-Mamba: a distributed-lag transfer branch
+summarises what a few neighbours of every variable sent over the last $L$ steps, through multi-lag kernels from a
+shared, input-adaptive lag basis; the summary shifts the input matrix $\mathbf{B}$ of the scan, and a lag-aligned loss
+penalises disagreements between the error of a variable and the lagged errors of its neighbours. With one configuration
+on all thirteen datasets of the S-Mamba benchmark, it lowers the MSE of S-Mamba on twelve datasets and the MAE on all
+thirteen, for 0.4--1.2\% more parameters and 1.14--1.28 times the training time, and it has the lowest average MSE of
+eleven models on five datasets and the lowest average MAE on nine. The loss carries a broad gain of a few percent, and
+the branch with its lags the gain of 8.9--11.5\% on the four PEMS networks. On later ETT months that no development run
+used, the gain holds on three of four datasets; on two road networks the method was not developed on, \model{} has the
+lowest average errors of five models, with a gain that comes from the neighbours rather than their lags. Placed in the
+selection of the scan rather than added to the output, neighbour information lets a Mamba forecaster use what related
+variables carry and, on the PEMS networks, the delays with which they affect each other, at little cost.

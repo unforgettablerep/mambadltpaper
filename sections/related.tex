@@ -1,9 +1,7 @@
-\section{Related Work}
+\section{Related work}
 \label{sec:related}
 
-In this section, we review the four lines of work that \model{} builds on.
-
-\subsection{Channel-Independent and Channel-Dependent Forecasting}
+\subsection{Channel-independent and channel-dependent forecasting}
 Linear, MLP and patch-based channel-independent models~\cite{zeng2023dlinear,li2023rlinear,das2023tide,nie2023patchtst},
 combined with reversible instance normalisation~\cite{kim2022revin}, set strong baselines for long-term forecasting.
 Channel-dependent models exchange information between variables through cross-dimension or variate-token
@@ -14,7 +12,7 @@ dependency modules~\cite{chen2026dytimenet}, graph-enhanced attention~\cite{duan
 modelling~\cite{wu2023timesnet} address the temporal side. These works decide \emph{which} variables interact; \model{}
 addresses \emph{how} a source affects a target over time, inside a channel-dependent backbone.
 
-\subsection{State Space Models for Time Series}
+\subsection{State space models for time series}
 \label{sec:rel_ssm}
 Structured state space models~\cite{gu2022s4} describe long sequences by linear recurrences that can be evaluated as
 convolutions. Mamba~\cite{gu2023mamba} makes the parameters of the recurrence functions of the input---the
@@ -30,7 +28,7 @@ builds a channel-dependent state space model with a Kalman-style measurement upd
 parameters at a token are computed from that token alone; \model{} conditions them on an explicit lag signal received
 from other variables.
 
-\subsection{Lag-Aware Cross-Variable Modelling}
+\subsection{Lag-aware cross-variable modelling}
 Table~\ref{tab:related} summarises how existing methods represent lags. VCformer~\cite{yang2024vcformer} aggregates
 lagged correlations of query and key series into one score per pair and then mixes unshifted value series.
 LIFT~\cite{zhao2024lift} estimates leading indicators and their leading steps and shifts the leading series;
@@ -76,7 +74,7 @@ S-Mamba~\cite{wang2025smamba} & none: scan over variate tokens with input-depend
 \end{tabular}}
 \end{table*}
 
-\subsection{Cross-Variable Training Objectives}
+\subsection{Cross-variable training objectives}
 Instead of changing the architecture, CvLoss~\cite{ding2026cvloss} changes the training objective: it adds an
 $\ell_1$ penalty on the differences between the residuals of pairs of variables over a complete cross-variable graph
 and reports gains with several backbones; LagTS (above) aligns forecasts by a single lag. The loss of \model{}

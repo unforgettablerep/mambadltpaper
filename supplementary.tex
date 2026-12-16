@@ -1,5 +1,6 @@
-%% Supplementary material of the DLT-Mamba paper (draft v0.6): the development of the configuration, the values of the
-%% look-back and robustness studies and the reproduction of the baselines (Sections S1--S4, Tables S1--S5).
+%% Supplementary material of the DLT-Mamba paper (draft v0.7): the development of the configuration, the values of the
+%% look-back and robustness studies, the reproduction of the baselines, the screening and learning rates of the road
+%% networks and the errors of the visualised forecasts (Sections S1--S6, Tables S1--S8).
 %% It refers to the sections, tables and figures of the paper through the xr package (main.aux), and the paper to it.
 %% Build: latexmk -pdf main.tex supplementary.tex && latexmk -pdf main.tex
 \documentclass[a4paper,fleqn]{cas-dc}
@@ -25,6 +26,7 @@
 \emergencystretch=1.5em
 \renewcommand{\thesection}{S\arabic{section}}
 \renewcommand{\thetable}{S\arabic{table}}
+\setcounter{dbltopnumber}{3}          % up to three wide tables at the top of a page (Tables S6--S8 on one page)
 
 \begin{document}
 \let\WriteBookmarks\relax
@@ -46,8 +48,10 @@ Time Series Forecasting''}
 \begin{abstract}
 This supplementary material belongs to the article named in the title. Section~\ref{app:dev} states how the
 configuration of \model{} was developed, Sections~\ref{app:lookback} and~\ref{app:robustness} give the values of the
-look-back and robustness studies, and Section~\ref{app:baselines} compares our runs of the baselines with their
-published results. Sections, tables and figures without the prefix S are those of the article.
+look-back and robustness studies, Section~\ref{app:baselines} compares our runs of the baselines with their
+published results, Section~\ref{app:road} states how the two road networks were screened and their learning rates
+chosen, and Section~\ref{app:case} gives the errors of the visualised forecasts. Sections, tables and figures without
+the prefix S are those of the article.
 \end{abstract}
 
 \maketitle

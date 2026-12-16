@@ -15,7 +15,11 @@ paper and the repository report the same numbers:
     sensitivity()  output/hyperparam/sensitivity.tsv      scripts/hyperparam/sensitivity_table.py
     windows()      output/case_study/windows.tsv          scripts/case_study/case_study.py: the chosen test windows
     series()       output/case_study/series.tsv           the same script: the plotted series (None until it has run)
-    mechanism(n)   output/mechanism/<n>.json              scripts/mechanism/*.py: lag structure, time step, ETT periods
+    mechanism(n)   output/mechanism/<n>.json              scripts/mechanism/*.py: lag structure, time step, ETT periods,
+                                                           the lead-lag screening of the road networks (screen_lag)
+    speed()        output/speed/speed.tsv, speed_lr.tsv   scripts/ablation/speed_table.py (its load() and rates()): the
+                                                           road networks METR-LA and Seattle Loop, three seeds, every model
+                                                           at the learning rate chosen on validation
 
 Arms (job names <dataset>_<horizon>_<arm>): sel_B_ll is DLT-Mamba (the paper's name for the configuration), smamba
 S-Mamba, sel_B_samelr DLT-Mamba without the loss, smamba_ll S-Mamba with the loss, sel_B_nolag_ll the neighbours at
@@ -24,6 +28,7 @@ the lag signal in B, C and Delta; itransformer, patchtst, dlinear the baselines.
 """
 import collections
 import csv
+import importlib.util
 import json
 import re
 import statistics
@@ -33,6 +38,7 @@ from pathlib import Path
 DS_ALL = ['Traffic', 'PEMS03', 'PEMS04', 'PEMS07', 'PEMS08', 'ETTm1', 'ETTm2', 'ETTh1', 'ETTh2', 'ECL', 'Exchange',
           'Weather', 'Solar']                                                   # order of the S-Mamba paper
 DS_NAME = {'ECL': 'Electricity', 'Solar': 'Solar-Energy'}
+SPEED_DS = ['METR-LA', 'Seattle']                                               # the lag-rich road networks
 PUBLISHED = ['S_Mamba', 'iTransformer', 'RLinear', 'PatchTST', 'TiDE', 'DLinear']  # column order of the S-Mamba paper
 PUB_NAME = {'S_Mamba': 'S-Mamba'}
 COMPARED = ['sel_B_ll', 'smamba', 'itransformer', 'patchtst', 'dlinear']         # efficiency and look-back comparisons
@@ -45,7 +51,7 @@ def dsn(d):
 
 
 def horizons(d):
-    return (12, 24, 48, 96) if d.startswith('PEMS') else (96, 192, 336, 720)
+    return (12, 24, 48, 96) if d.startswith('PEMS') or d in SPEED_DS else (96, 192, 336, 720)
 
 
 def mean_of(rows, k):
@@ -198,3 +204,15 @@ class Stores:
 
     def mechanism(self, name):
         return json.load(open(self.repo / 'output' / 'mechanism' / f'{name}.json'))
+
+    def speed(self):
+        """({(dataset, H): {arm: {seed: row}}}, Counter of the rows left out, {backbone: {dataset: {H: rate}}}, the
+        settings whose rate is not final): the cells of scripts/ablation/speed_table.py of that repository (load(): the
+        suite speed, and the seed-2021 runs of the backbones from the selection runs at their chosen rates) and the chosen
+        learning rates (rates(), src/configs/selected_lr.json)"""
+        spec = importlib.util.spec_from_file_location('speed_table', self.repo / 'scripts' / 'ablation' / 'speed_table.py')
+        table = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(table)
+        cells, left_out = table.load()
+        lr, provisional, _ = table.rates()
+        return cells, left_out, lr, provisional

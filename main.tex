@@ -1,6 +1,10 @@
-%% DLT-Mamba paper -- draft v0.6.1 for Neurocomputing (layout of the S-Mamba paper; 16 pages with the references).
+%% DLT-Mamba paper -- draft v0.7 for Neurocomputing (16 pages with the references).
 %% Elsevier CAS double-column template (cas-dc), as used by the S-Mamba paper (Wang et al., Neurocomputing 2025);
-%% numbered references in order of citation (elsarticle-num), as in Neurocomputing.
+%% numbered references in order of citation (elsarticle-num), as in Neurocomputing. The layout follows the journal
+%% articles of the paperlib repository (Neurocomputing 2023-2026, Expert Systems with Applications, Pattern
+%% Recognition): highlights on the title page, figure captions "Fig. 1.", the experiments in the subsections of those
+%% articles (datasets and metrics, baselines, implementation details, main results, ablation, model analysis,
+%% sensitivity, efficiency), and the limitations before the conclusion.
 %% Build: latexmk -pdf main.tex supplementary.tex && latexmk -pdf main.tex
 %% (the two documents refer to each other through the xr package; the second run of main.tex picks up the numbers
 %% of the supplementary material).
@@ -36,6 +40,74 @@
 \newcommand{\sref}[1]{\ref*{S-#1}}   % section or table of the supplementary material (S1, ...), without a link
 \emergencystretch=1.5em                % fewer overfull lines in the two-column layout
 
+%% ---------------------------------------------------------------- journal layout
+%% Highlights on the title page, between the affiliations and the abstract, as the Neurocomputing articles of 2025-2026
+%% print them (Elsevier still asks for them as a separate file: highlights.tex, kept in sync with \highlightitems).
+\newcommand{\hlitem}[1]{\par\noindent\hangindent=1em\hangafter=1\makebox[1em][l]{\textbullet}#1}
+\newcommand{\highlightitems}{%
+  \hlitem{Lagged neighbour signals from multi-lag kernels shift the input matrix of the scan.}%
+  \hlitem{A lag-aligned loss penalises error gaps between a variable and its lagged sources.}%
+  \hlitem{One configuration lowers S-Mamba's MSE on 12 of 13 datasets, MAE on all 13.}%
+  \hlitem{Branch and lags carry the 8.9--11.5\% MSE gain on the four PEMS traffic networks.}%
+  \hlitem{It leads five models on METR-LA and Seattle, where lag-0 neighbours do as well.}}
+\newcommand{\printhighlights}{%
+  \par\vskip 10pt
+  \noindent H\,I\,G\,H\,L\,I\,G\,H\,T\,S\par
+  \vskip -4pt
+  \noindent\rule{\textwidth}{.2pt}\par
+  \vskip 1pt
+  {\footnotesize\highlightitems\par}
+  \vskip 4pt}
+\makeatletter
+\ExplSyntaxOn
+%% \MaketitleBox of cas-common.sty with \printhighlights between the affiliations and the abstract box
+\RenewDocumentCommand \MaketitleBox { O{} }
+{
+  \tl_if_blank:nTF { #1 } { }
+  { \keys_set:nn { stm / mktitle } { #1 } }
+  \processbreakafter
+  \tex_def:D \baselinestretch{1}
+  \group_begin:
+  \@title
+  \group_end:
+  \bool_if:NTF \g_stm_blind_bool
+  { \vspace* { 10 mm } }
+  {
+    \group_begin:
+    \normalsize \stmauthors \par
+    \stmcollab \par
+    \footnotesize \itshape \stmaddress \par
+    \group_end:
+    \bool_if:NTF \g_stm_breakafter_auaff_bool
+    { \newpage } { }
+  }
+  \printhighlights
+  \dashrule{0pt}{3pt}
+  \begin{Abstract}
+    \noindent \ignorespaces
+    \file_if_exist:nT { \jobname.abs } { \file_input:n { \jobname.abs } }
+  \end{Abstract}
+  \dashrule{6pt}{3pt}
+  \bool_if:NTF \g_stm_breakafter_abstract_bool
+  { \newpage } { }
+}
+%% figure captions "Fig. 1. ..." as in the journal (CAS prints "Figure 1: ...")
+\cs_set:Npn \__make_fig_caption:nn #1#2
+{
+  \l_fig_align_tl
+  \skip_vertical:N \l_fig_abovecap_skip
+  \setbox\cascaptionbox=\hbox{\sffamily\small\textbf{\color{scolor}#1.}~#2}
+  \ifdim\the\wd\cascaptionbox<\dim_use:N \l_fig_width_dim\relax
+    \parbox{ \l_fig_width_dim }{\unskip\ignorespaces\hfil\sffamily\small\textbf{\color{scolor}#1.}~#2\hfil\par}
+  \else
+    \parbox{ \l_fig_width_dim }{\rightskip=0pt\unskip\ignorespaces\sffamily\small\textbf{\color{scolor}#1.}~#2\par}
+  \fi
+  \skip_vertical:N \l_fig_belowcap_skip
+}
+\ExplSyntaxOff
+\makeatother
+\renewcommand{\figurename}{Fig.}
+
 \begin{document}
 \let\WriteBookmarks\relax
 \def\floatpagepagefraction{1}
@@ -46,7 +118,7 @@
 
 \title [mode = title]{DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate Time Series Forecasting}
 \tnotemark[1]
-\tnotetext[1]{Draft v0.6.1 (14 December 2026). Passages marked \todo{\ldots} are pending: the author information and
+\tnotetext[1]{Draft v0.7 (16 December 2026). Passages marked \todo{\ldots} are pending: the author information and
 the declarations. Sections and tables numbered S1, S2, \ldots\ are in the supplementary material.}
 
 \author[1]{First Author}
@@ -63,19 +135,20 @@ Cross-variable effects in multivariate time series arrive after a delay and spre
 selective scan with which S-Mamba mixes its variate tokens sees no lags. We propose \model{}, which brings lagged
 neighbour information into this scan. A distributed-lag transfer (\dlt) branch passes the series of a few neighbours,
 chosen by lagged cross-correlation on the training split, through input-adaptive multi-lag kernels built from a shared
-lag basis. Its output shifts the input matrix of the selective scan, so that the lag signal of a variable decides how
-the variable is written into the state from which the other variables are forecast. A lag-aligned cross-variable loss
-penalises disagreements between the error of a variable and the lagged errors of its neighbours. One configuration
-serves all thirteen datasets of the S-Mamba benchmark. Against S-Mamba under the same protocol, \model{} lowers the MSE
-on twelve datasets (sign test $p = 0.003$) and the MAE on all thirteen: by 8.9--11.5\% in MSE on the four PEMS traffic
-networks and by 1.3--2.9\% on the others except Traffic, where the MSE rises by 11.0\%. Among eleven models, it
-has the lowest average MSE on five datasets and the lowest average MAE on nine. Ablations attribute the broad gain
-to the loss and the gain on the sensor networks to the branch and its lags. On four later ETT months that no
-development run used, it stays ahead of S-Mamba on three of four datasets. It needs 1.14--1.28 times the training time
-of S-Mamba.
+lag basis. Its output shifts the input matrix of the scan, which controls how each variable enters the state. A
+lag-aligned loss penalises disagreements between the error of a variable and the lagged errors of its neighbours. One
+configuration serves all thirteen datasets of the S-Mamba benchmark. Against S-Mamba under the same protocol, \model{}
+lowers the MSE on twelve datasets (sign test $p = 0.003$) and the MAE on all thirteen, by 8.9--11.5\% in MSE on the
+four PEMS traffic networks and 1.3--2.9\% on the others except Traffic ($+11.0\%$). Among eleven models, it has the
+lowest average MSE on five datasets and MAE on nine. Ablations credit the loss with the broad gain and the branch and
+its lags with the PEMS gain. On later ETT months unused in development, it stays ahead of S-Mamba on three of four
+datasets. On METR-LA and Seattle Loop, two road networks chosen for their lead--lag structure, it has the lowest average
+errors of five models, but a variant with every neighbour at lag 0 is as accurate. It needs 1.14--1.28 times the
+training time of S-Mamba.
 \end{abstract}
 
-%% Highlights: a separate file, highlights.tex, as Elsevier asks (not printed in the manuscript).
+%% Highlights: printed on the title page (\highlightitems above) and, as Elsevier asks, in the separate file
+%% highlights.tex.
 
 \begin{keywords}
 Multivariate time series forecasting \sep State space model \sep Mamba \sep Cross-variable dependency \sep
@@ -89,7 +162,7 @@ Distributed lag \sep Lead--lag relationship
 \input{sections/preliminaries}
 \input{sections/method}
 \input{sections/experiments}
-\input{sections/conclusion}       % Conclusion and Future Work, as in the S-Mamba paper
+\input{sections/conclusion}       % Limitations and future work, then the conclusion, as in the journal articles
 
 \section*{CRediT authorship contribution statement}
 \todo{to be completed by the authors, e.g.\ \emph{First Author:} Conceptualization, Methodology, Software,
@@ -107,14 +180,15 @@ have appeared to influence the work reported in this paper. \todo{confirm}
 \section*{Acknowledgements}
 \todo{funding sources (funder, grant number) and acknowledgements.}
 
+\section*{Appendix A. Supplementary data}
+The supplementary material gives the development of the configuration (Section~\sref{app:dev}), the values of the
+look-back and robustness studies (Sections~\sref{app:lookback} and~\sref{app:robustness}), the reproduction of the
+baselines (Section~\sref{app:baselines}), the screening, data and learning rates of the road networks
+(Section~\sref{app:road}) and the errors of the visualised forecasts (Section~\sref{app:case}).
+
 \section*{Data availability}
 All datasets are publicly available (Section~\ref{sec:data}). Code and experiment records: \todo{repository URL at
 submission}.
-
-\section*{Supplementary material}
-The supplementary material gives the development of the configuration (Section~\sref{app:dev}), the values of the
-look-back and robustness studies (Sections~\sref{app:lookback} and~\sref{app:robustness}) and the reproduction of the
-baselines (Section~\sref{app:baselines}).
 
 \bibliographystyle{elsarticle-num}
 \bibliography{references}

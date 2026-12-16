@@ -1,24 +1,61 @@
-# DLT-Mamba paper — draft v0.6.1
+# DLT-Mamba paper — draft v0.7
 
 Manuscript for **DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate Time Series Forecasting**, target
 journal *Neurocomputing*. DLT-Mamba keeps S-Mamba (Wang et al., *Is Mamba effective for time series forecasting?*,
 Neurocomputing 619, 2025) and adds the input-adaptive distributed-lag transfer branch (DLT-dyn) of the DLT study, whose
 lag signal shifts the input matrix B of the selective scan, plus a lag-aligned cross-variable loss. One configuration
-(`sel_B_ll` in the code) on all thirteen datasets of the S-Mamba benchmark.
+(`sel_B_ll` in the code) on all thirteen datasets of the S-Mamba benchmark and on two lag-rich road networks outside it
+(METR-LA and Seattle Loop).
 
 Code and raw results live in the companion repository `unforgettablerep/mambadlt`; the tables and figures of this draft
-were generated from its commit `cfd5826` (7 December 2026). The DLT study itself (code `unforgettablerep/DLT`, paper
+were generated from its commit `6f1b3b4` (16 December 2026). The tables of the benchmark are the same as from `cfd5826`
+(7 December); the road networks are new. The DLT study itself (code `unforgettablerep/DLT`, paper
 `unforgettablerep/dltpaper`) is a separate manuscript.
 
-> **Status (2026-12-14).** v0.6.1 is **16 pages including the references** (`main.pdf`, about an eighth of the last
-> column free); the former appendices are the supplementary material (`supplementary.pdf`, 4 pages, Sections S1–S4 and Tables
-> S1–S5). It follows the writing and layout of the S-Mamba paper: three full-result tables (Tables 3–5, as S-Mamba's
-> Tables 2–4) with eleven models, the four forecast lengths and their average; the sections of S-Mamba (Experiments with
-> question-style analyses, then Conclusion and Future Work). Every result is in place, including the figure of the visual
-> comparison (Fig. 2); what is marked **[TODO]** in red is for the authors: the author information, the declarations,
-> funding and the biographies. No number in the draft is invented: every table except Table S1 is generated from the raw
-> records of the mambadlt repository and the published tables of the S-Mamba paper, and the numbers quoted in the text are
-> printed by the generators or come from the records listed under *Sources*.
+> **Status (2026-12-16).** v0.7 is **16 pages including the references** (`main.pdf`, about three lines of the last
+> column free); the supplementary material (`supplementary.pdf`) has 6 pages, Sections S1–S6 and Tables S1–S8. The
+> layout follows the journal articles of the paperlib repository (Neurocomputing 2023–2026, Expert Systems with
+> Applications, Pattern Recognition): highlights on the title page, figure captions "Fig. 1.", sentence-case headings,
+> the experiments in the subsections of those articles, and the limitations before the conclusion. The three
+> full-result tables of the S-Mamba paper (Tables 3–5, eleven models, four forecast lengths and their average) stay.
+> What is marked **[TODO]** in red is for the authors: the author information, the declarations, funding and the
+> biographies. No number in the draft is invented: every table except Table S1 is generated from the raw records of
+> the mambadlt repository and the published tables of the S-Mamba paper, and the numbers quoted in the text are printed
+> by the generators or come from the records listed under *Sources*.
+
+## Changes from v0.6.1
+- **Journal format, after the articles of the paperlib repository.**
+  - The five highlights are printed on the title page, between the affiliations and the abstract, as in the
+    Neurocomputing articles of 2025–2026 (`\highlightitems` and a copy of `\MaketitleBox` of `cas-common.sty` in
+    `main.tex`); `highlights.tex` stays as the separate file Elsevier asks for, with the same bullets.
+  - Figure captions read "Fig. 1." instead of the "Figure 1:" of the CAS class.
+  - Headings in sentence case ("Related work", "Datasets and evaluation metrics").
+  - Experiments in the subsections of those articles: 5.1 Datasets and evaluation metrics (with the definition of MSE
+    and MAE), 5.2 Baselines (a paragraph instead of a list), 5.3 Implementation details, 5.4 Main results,
+    5.5 Ablation study, 5.6 Generalisation to lag-rich road networks (new), 5.7 Hyperparameter sensitivity,
+    5.8 Efficiency analysis, 5.9 Model analysis with 5.9.1 lag structure and time step, 5.9.2 later months, 5.9.3
+    look-back length, 5.9.4 robustness and 5.9.5 visualisation of forecasts. The question-style headings of the S-Mamba
+    paper are gone; the labels of the sections are unchanged.
+  - Section 6 *Limitations and future work* comes before Section 7 *Conclusion* (Ada-FMP, MDU-Net), instead of
+    Conclusion and Future Work after S-Mamba. The supplementary paragraph is *Appendix A. Supplementary data*, before
+    the data availability statement, as in MPGTimer and Ada-FMP.
+- **The road networks METR-LA and Seattle Loop (January–April 2015).**
+  - Section 5.6 and Table 7: DLT-Mamba, S-Mamba, iTransformer, PatchTST and DLinear, three seeds, every model at the
+    learning rate chosen on validation, and the variant with every neighbour at lag 0 (not ranked). DLT-Mamba has the
+    lowest average MSE and MAE of the five on both networks (METR-LA −6.4 % MSE against S-Mamba, Seattle −0.5 %), but
+    the lag-0 variant is as accurate (METR-LA DLT-Mamba −0.3 %, Seattle +0.4 %): the neighbours carry the gain there,
+    not their lags.
+  - The screening that chose them (criterion fixed before any model ran) in Section S5 and Table S6; the settings and
+    the selection of the learning rates in Section 5.3 and Section S5, the chosen rates in Table S7.
+  - Their rows in Table 2 (datasets) and Table 10 (lead–lag diagnostic); the references of DCRNN (METR-LA) and of Cui et
+    al., IEEE T-ITS 21(11), 2020 (Seattle Loop).
+  - Abstract, highlights, introduction (third contribution and summary), Section 6 (the lags count on PEMS only; the
+    share of the loss on the road networks is open) and Section 7 updated.
+- **To stay at 16 pages:** the table of the visual comparison and the choice of its windows moved to Section S6 (Table
+  S8); the paragraphs of Section 5 were shortened without dropping a result; the parenthesis on the official loaders
+  points to Section S1.
+- Not yet in the draft: S-Mamba with the loss alone (`smamba_ll`) and the masked METR-LA metrics have not run on the
+  road networks (see *Pending*).
 
 ## Changes from v0.6
 - **The seeds of Table 8 stated correctly.** The caption said that the first four variants had the seeds of Tables
@@ -146,35 +183,45 @@ were generated from its commit `cfd5826` (7 December 2026). The DLT study itself
   length (iTransformer, the next model, is best in 4 and 17). On ETT, the channel-independent PatchTST (ETTm1, ETTm2)
   and RLinear (ETTh2) and FEDformer (ETTh1) have the lowest average MSE, with DLT-Mamba second on three of the four
   datasets.
-- Ablation (Table 8): the loss carries the broad gain; the branch (−4.6 % to −9.8 % on top of the loss) and its lags
+- Ablation (Table 6): the loss carries the broad gain; the branch (−4.6 % to −9.8 % on top of the loss) and its lags
   (−1.1 % to −3.2 % against lag 0) carry the PEMS gain; Traffic is harmed by the branch, which the time-step diagnostic
-  (Table 9) explains. With seed 2021 on all thirteen datasets: input-adaptive kernels beat static ones where the branch
+  (Table 10) explains. With seed 2021 on all thirteen datasets: input-adaptive kernels beat static ones where the branch
   carries its gain (PEMS, Solar-Energy); the ranked neighbours beat random ones on three PEMS networks only; B, C and Δ
   together are up to 0.9 % better than B alone on ten datasets and 2.0 % worse on PEMS07 and PEMS08.
-- ETT holdout (four later months that no development run used, three seeds; Table 10): −1.7 % to −1.8 % MSE on ETTh1,
+- Road networks (Table 7; mean of three seeds): DLT-Mamba has the lowest average MSE and MAE of five models on METR-LA
+  (0.5988 / 0.4271; S-Mamba 0.6426 / 0.4501, iTransformer 0.6336 / 0.4475) and on Seattle (0.4596 / 0.3941; S-Mamba
+  0.4622 / 0.3968), and the lowest MSE in 7 of the 8 settings (MAE 6). The lag-0 variant: METR-LA 0.6016 / 0.4274,
+  Seattle 0.4578 / 0.3920.
+- ETT holdout (four later months that no development run used, three seeds; Table 11): −1.7 % to −1.8 % MSE on ETTh1,
   ETTh2 and ETTm2, +2.3 % on ETTm1; MAE lower in all 16 settings.
-- Cost (Table 7, Fig. 3): 1.14–1.28 times the training time of S-Mamba, 1.06–1.66 times its peak GPU memory, 0.4–1.2 %
+- Cost (Table 9, Fig. 2): 1.14–1.28 times the training time of S-Mamba, 1.06–1.66 times its peak GPU memory, 0.4–1.2 %
   more parameters.
-- Look-back (Fig. 4, Tables S2 and S3): the lowest MSE of the five models at look-backs 48 and 96 on all four datasets;
+- Look-back (Fig. 3, Tables S2 and S3): the lowest MSE of the five models at look-backs 48 and 96 on all four datasets;
   from 192 steps PatchTST is ahead on Weather (three seeds) and level with DLT-Mamba on ETTm1 (three seeds), S-Mamba on
   PEMS08 (one seed).
-- Robustness, sensitivity and the visual comparison (Figs. 2 and 5, Tables 6 and 11; values of Fig. 5 in Table S4).
+- Robustness, sensitivity and the visualisation of forecasts (Figs. 4 and 5, Table 8; values of Fig. 4 in Table S4,
+  errors of Fig. 5 in Table S8).
 
 ## Journal format (Neurocomputing, Elsevier)
 - **Template:** Elsevier CAS double-column class `cas-dc` (TeX Live package `els-cas-templates`), as the S-Mamba
   preprint; Times text (`mathptmx`), Type 1 sans serif for tables and captions (`helvet`) and typewriter (`courier`).
 - **Length:** 16 pages including the references; supplementary material in a separate file.
-- **Front matter:** title, authors with affiliations and corresponding author, abstract (250 words at most), 6
-  keywords. *Highlights* (5 bullets, each ≤ 85 characters) in the separate file `highlights.tex`, as Elsevier asks;
-  they are not printed in the manuscript.
-- **Structure as in S-Mamba:** 1 Introduction, 2 Related Work, 3 Preliminaries, 4 Methodology, 5 Experiments,
-  6 Conclusion, 7 Future Work; back matter (CRediT, declaration of generative AI use, competing interests,
-  acknowledgements, data availability, supplementary material); references numbered in order of citation
-  (`elsarticle-num`); biographies at acceptance. Supplementary material (`supplementary.tex`): S1 development of the
-  configuration, S2 look-back values, S3 robustness values, S4 reproduction of the baselines.
-- **Tables as in S-Mamba:** caption above the table; the full-result tables with a rotated dataset label, the four
-  forecast lengths and Avg below a rule, MSE and MAE per model between vertical rules; the best result in **bold red**
-  (`\best`), the second best underlined in purple (`\second`).
+- **Front matter:** title, authors with affiliations and corresponding author, *Highlights* (5 bullets, each ≤ 85
+  characters) printed on the title page as in the Neurocomputing articles of 2025–2026 and kept in the separate file
+  `highlights.tex`, abstract (250 words at most), 6 keywords.
+- **Structure, after the journal articles of the paperlib repository:** 1 Introduction, 2 Related work,
+  3 Preliminaries, 4 Methodology, 5 Experiments (datasets and evaluation metrics, baselines, implementation details,
+  main results, ablation study, generalisation to lag-rich road networks, hyperparameter sensitivity, efficiency
+  analysis, model analysis), 6 Limitations and future work, 7 Conclusion; back matter (CRediT, declaration of generative
+  AI use, competing interests, acknowledgements, Appendix A. Supplementary data, data availability); references
+  numbered in order of citation (`elsarticle-num`); biographies at acceptance. Supplementary material
+  (`supplementary.tex`): S1 development of the configuration, S2 look-back values, S3 robustness values, S4 reproduction
+  of the baselines, S5 road networks (screening, data, learning rates), S6 visualisation of forecasts.
+- **Headings and captions:** sentence-case headings; figure captions "Fig. 1." below the figure; table captions above
+  the table.
+- **Tables as in S-Mamba:** the full-result tables with a rotated dataset label, the four forecast lengths and Avg below
+  a rule, MSE and MAE per model between vertical rules; the best result in **bold red** (`\best`), the second best
+  underlined in purple (`\second`).
 
 ## Build
 ```bash
@@ -189,8 +236,8 @@ the repository are the compiled draft. The one overfull box in the log (at `\mak
 ## Layout
 ```
 main.tex                  CAS front matter, abstract, keywords, back matter, \input of the sections
-supplementary.tex         the supplementary material (Sections S1-S4), \input of sections/supplement.tex
-highlights.tex            the highlights (a separate file, not printed in the manuscript)
+supplementary.tex         the supplementary material (Sections S1-S6), \input of sections/supplement.tex
+highlights.tex            the highlights as a separate file (printed on the title page: \highlightitems, main.tex)
 sections/                 introduction, related, preliminaries, method, experiments, conclusion (6 and 7), supplement
 figures/architecture.tex  architecture (TikZ, compiled with the paper)
 figures/fig_*.{pdf,png}   result figures (generated)
@@ -226,20 +273,30 @@ lengths of the seed means.
 ## Sources (mambadlt repository)
 | Paper | Source |
 |---|---|
-| Table 2 (datasets) | data files; ETT holdout rows `output/mechanism/holdout_checks.json` |
-| Tables 3–5 (full results), 8 (ablation), 10 (holdout) | `output/ablation/final.tsv`; published results `tables/src/smamba_paper_tables.json` (checked against `assets/reported.json`) |
-| Table 6, Fig. 2 (visual comparison) | `output/case_study/windows.tsv`, `output/case_study/series.tsv` |
-| Table 7, Fig. 3 (efficiency) | `output/efficiency/efficiency.tsv` (MSE from `final.tsv`) |
-| Table 9 (time step) | `output/mechanism/time_step.json` |
-| Table 11 (sensitivity) | `output/hyperparam/sensitivity.tsv` |
-| Fig. 4, Table S2 (look-back, seed 2021) | `output/lookback/lookback.tsv` |
+| Table 2 (datasets) | data files; ETT holdout rows `output/mechanism/holdout_checks.json`; road networks `output/mechanism/screen_lag.json` |
+| Tables 3–5 (full results), 6 (ablation), 11 (holdout) | `output/ablation/final.tsv`; published results `tables/src/smamba_paper_tables.json` (checked against `assets/reported.json`) |
+| Table 7 (road networks) | `output/speed/speed.tsv`, `speed_lr.tsv`, read by `scripts/ablation/speed_table.py` (`load()`) |
+| Table 8 (sensitivity) | `output/hyperparam/sensitivity.tsv` |
+| Table 9, Fig. 2 (efficiency) | `output/efficiency/efficiency.tsv` (MSE from `final.tsv`) |
+| Table 10 (time step and road networks) | `output/mechanism/time_step.json`, `output/mechanism/screen_lag.json` |
+| Fig. 3, Table S2 (look-back, seed 2021) | `output/lookback/lookback.tsv` |
 | Table S3 (look-back of DLT-Mamba and PatchTST, seeds 2021–2023) | `output/lookback/lookback.tsv` |
-| Fig. 5, Table S4 (robustness) | `output/robustness/robustness.tsv` |
+| Fig. 4, Table S4 (robustness) | `output/robustness/robustness.tsv` |
+| Fig. 5, Table S8 (visualisation of forecasts) | `output/case_study/windows.tsv`, `output/case_study/series.tsv` |
 | Table S5 (baselines against published) | `final.tsv`, `lookback.tsv`, `assets/reported.json` |
+| Table S6 (screening of the road networks) | `output/mechanism/screen_lag.json` |
+| Table S7 (learning rates of the road networks) | `src/configs/selected_lr.json`, read by `scripts/ablation/speed_table.py` (`rates()`) |
 | Table S1 and Section S1 (development) | **transcribed by hand** from `output/README.md` (sections "Stage 1 (CPU)", "GPU runs: where the branch enters", "GPU runs: B alone on all 13 datasets", "GPU runs: B alone at the backbone's rate", "Channel Mixup", "CPU check: the own-lag path and the lag-aligned cross-variable loss", "Code audit"), `output/ablation/gpu_rate.md`, `output/ablation/ownlag_lagloss.md` |
+| Section S5 (screening, data and learning rates of the road networks) | `output/README.md`, section "Lag-rich road networks: METR-LA and Seattle Loop"; `output/speed/speed_lr.md` |
 | Lag structure quoted in the text | `output/mechanism/lag_structure.json` |
 
 ## Pending
+- **Road networks, when the runs are uploaded:** S-Mamba with the loss alone (`smamba_ll`, 12 runs per network in
+  `gpu_speed_metrla` and `gpu_speed_seattle`) and the masked METR-LA metrics (`gpu_speed_masked`). Then run
+  `python scripts/ablation/speed_table.py` in mambadlt and `python tables/src/make_tables.py ../mambadlt tables` here:
+  Table 7 gets the column *w/o branch* by itself once every setting has it, and the generator prints the contrasts of
+  the loss and the branch. The text of Section 5.6 (the share of the loss is open), the caption of Table 7 and Section 6
+  then need updating; the masked metrics would replace "METR-LA is scored including its filled readings".
 - **[TODO] Authors:** names, affiliations, ORCID, CRediT statement, declaration of generative AI use, competing
   interests, funding, repository URL in the data availability statement, biographies and photographs at acceptance.
 - **Optional, for the review:** more seeds for the robustness study (one seed now), for the look-back study beyond
@@ -248,4 +305,4 @@ lengths of the seed means.
   with seeds 2022 and 2023 on ETTh2, Exchange, Weather, PEMS04 and PEMS08 (40 runs, about 1.6 GPU h; command in
   `output/README.md` of mambadlt): it would show whether its lead of at most 0.9 % outside PEMS07 and PEMS08 exceeds
   the spread over seeds. Text added later (authors, funding) has
-  about an eighth of the last column of page 16.
+  about three lines of the last column of page 16.

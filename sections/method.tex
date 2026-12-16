@@ -25,7 +25,7 @@ the loss use the same pairs.
   \label{fig:arch}
 \end{figure*}
 
-\subsection{Lag-Aware Neighbour Selection}
+\subsection{Lag-aware neighbour selection}
 \label{sec:neighbours}
 Neighbours are selected once, from the training split only. We take first differences of the standardised training
 series, which removes trends and slow components shared by all variables, standardise them again ($\Delta\xt$), and
@@ -39,7 +39,7 @@ Each target $i$ keeps the $k$ sources with the largest $\max_\tau |\rho_{ij}(\ta
 stored with the model. Its purpose is to bound the cost of the branch; Section~\ref{sec:ablation} shows that random
 neighbours at their own peak lags are about as accurate overall.
 
-\subsection{The Distributed-Lag Transfer Branch}
+\subsection{The distributed-lag transfer branch}
 \label{sec:branch}
 \paragraph{Operator} The branch passes each neighbour's normalised window through a pair-specific lag kernel $K_{ij}
 \in \R^{L+1}$ and sums the results:
@@ -78,7 +78,7 @@ The modulation keeps the sign of each coefficient and bounds its magnitude in $(
 $g$ is initialised to zero, so that the kernels start static. Section~\ref{sec:ablation} compares \dltdyn{} with the
 static kernels of Eq.~\eqref{eq:basis} (\dlt{}).
 
-\subsection{Lag-Conditioned Selection}
+\subsection{Lag-conditioned selection}
 \label{sec:selection}
 The lag signal enters S-Mamba at its cross-variable step. A linear map summarises it, $q_i = W_{\mathrm{q}} z_i \in
 \R^{m}$, and a small network $g_{\mathrm{B}}: \R^{m} \to \R^{d_{\mathrm{state}}}$ (two layers with $m$ hidden units and
@@ -104,7 +104,7 @@ accurate as all three in the development runs and, in the final ablation, is up 
 ahead on three, by 2.0\% on PEMS07 and PEMS08 (Section~\ref{sec:ablation}, Section~\sref{app:dev}); it changes only what
 is written, not how the state of S-Mamba decays.
 
-\subsection{Lag-Aligned Cross-Variable Loss}
+\subsection{Lag-aligned cross-variable loss}
 \label{sec:loss}
 \model{} is trained on
 \begin{equation}
@@ -131,7 +131,7 @@ error that a target shares with its source at the lag is not penalised, a disagr
 term keeps the forecast of every variable on its own scale; with $\lambda = 0$ the loss is the MSE. The loss is used in
 training only; early stopping uses the validation MSE.
 
-\subsection{One Configuration and Training}
+\subsection{One configuration and training}
 \label{sec:config}
 The branch uses $k = 8$ neighbours (at most $C - 1$, i.e.\ six on the ETT datasets and seven on Exchange), lags up to
 $L = 48$, $R = 4$ basis functions and summaries of size $d = 16$; the shift uses $m = 64$, and the loss $\lambda =
