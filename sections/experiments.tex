@@ -67,13 +67,16 @@ GPU choose within it, extended past an edge until the chosen rate has a tried ra
 (Section~\sref{app:road}). \model{} and its variants take the rate of S-Mamba and are otherwise unchanged ($L = 48$
 steps is four hours here). Every model runs with seeds 2021--2023.
 
-\paragraph{Development data and holdout} The loss weight $\lambda = 0.5$ was chosen on the validation loss, in a check
-on ETTh1, ETTh2, ETTm1 and Exchange ($H = 96$; Section~\sref{app:dev}). The shifted parameter ($\mathbf{B}$ alone)
-and the learning rate of the branch (that of the backbone), however, were chosen after test errors on the benchmark
-split had been seen, so for these two choices the benchmark test splits are development data. Two independent tests
-remain: the ETT holdout (Table~\ref{tab:data}), about four months after the benchmark test split that no development run
-used, tested with the benchmark training and validation splits and three seeds; and the two road networks, added after
-the configuration was fixed.
+\paragraph{Development data and evidence} The loss weight $\lambda = 0.5$ was chosen on validation data
+(Section~\sref{app:dev}). The shifted parameter ($\mathbf{B}$ alone) and the rate of the branch (the backbone's) were
+chosen with the benchmark test errors in view, so for them the benchmark test splits are development data, and we read
+the sign tests on them as descriptive. Made on the validation loss of the same runs (Table~\sref{tab:vali_select}),
+the rate would be the same, but the shift would apply to $\mathbf{B}$, $\mathbf{C}$ and $\boldsymbol{\Delta}$; that
+configuration, run in the final ablation, lowers the MSE of S-Mamba on twelve datasets (on PEMS by 8.5--10.3\%) and
+the MAE on all thirteen, so the conclusions below do not hang on the choice made on test data. Two further tests
+remain: the ETT holdout (Table~\ref{tab:data}), four months after the benchmark test split and unused in development,
+with the benchmark training and validation splits and three seeds; and the two road networks, added after the
+configuration was fixed (Section~\ref{sec:road}).
 
 \subsection{Main results}
 \label{sec:overall}
@@ -138,8 +141,9 @@ in Table~\ref{tab:full_traffic}.}
 
 \paragraph{Paired comparison with S-Mamba} Our runs of S-Mamba, with the same code, settings, loaders and seeds as
 \model{}, give a paired comparison (per dataset in the last row of Table~\ref{tab:ablation}). Against them, \model{}
-lowers the average MSE on twelve of the thirteen datasets ($p = 0.003$) and the average MAE on all thirteen ($p <
-0.001$): 48 of the 52 settings and 87 of the 92 seed-paired runs are better in MSE, and all 52 settings in MAE. On the
+lowers the average MSE on twelve of the thirteen datasets and the average MAE on all thirteen (two-sided sign tests, $p
+= 0.003$ and $p < 0.001$, descriptive: Section~\ref{sec:setup}): 48 of the 52 settings and 87 of the 92 seed-paired
+runs are better in MSE, and all 52 settings in MAE. On the
 four PEMS datasets the MSE falls by 8.9--11.5\% (all 32 runs better) and the MAE by 6.6--7.7\%; on the other datasets
 except Traffic the MSE falls by 1.3--2.9\% and the MAE by 1.0--4.0\%. Where three seeds were run, all three are better
 in 19 of the 20 settings (ETTh2 at $H{=}720$: two). On Traffic the MSE rises by 11.0\% (by 1.2\% at $H{=}96$ and by
@@ -150,27 +154,31 @@ average MAE on twelve (equal on PEMS08).
 
 \subsection{Ablation study}
 \label{sec:ablation}
-Table~\ref{tab:ablation} changes one component at a time. \emph{The loss carries the broad part of the gain.} Without
-it ($\lambda = 0$) the MSE is higher on twelve datasets ($p = 0.003$) and the MAE on all thirteen, and S-Mamba trained
-with the loss alone improves on S-Mamba on twelve datasets in MSE ($p = 0.003$) and on all thirteen in MAE. On ETT,
-Exchange, Weather and Electricity, \model{} is level with S-Mamba trained with the loss (the branch changes the MSE by
-$-0.2\%$ to $+0.9\%$): there, the gain is that of the loss.
+Table~\ref{tab:ablation} changes one component at a time, and Table~\sref{tab:factorial} decomposes the gain over
+S-Mamba into the loss alone, the branch alone and both, on seed 2021, which all four share. With one seed and the
+dataset as the unit, the sign tests give directions; one that does not reject does not show that two variants are
+equivalent. \emph{The loss carries the broad part of the gain.} Without it ($\lambda = 0$) the MSE is higher on twelve
+datasets and the MAE on all thirteen, and S-Mamba trained with the loss alone improves on S-Mamba on twelve datasets in
+MSE and on all thirteen in MAE. On ETT, Exchange and Weather the branch alone changes the MSE of S-Mamba by $-0.4\%$
+to $+0.7\%$, and \model{} is level with S-Mamba trained with the loss: there, the gain is that of the loss. On
+Electricity the branch alone and the loss alone gain 2.1\% and 2.8\%, and both together 2.9\%.
 
-\emph{The branch carries the gain on the sensor networks.} On top of the loss it lowers the MSE by 4.6--9.8\% on the
-four PEMS datasets (MAE 2.8--6.0\%) and by 1.7\% on Solar-Energy; on Traffic it costs 12.3\%. Its lags count there as
-well: against the same model with every neighbour at lag 0, in the branch and in the loss, \model{} is 1.1--3.2\% better
-on all four PEMS datasets (MAE 0.6--2.0\%), while on ETT, Exchange, Weather and Solar-Energy the lags change the MSE by
-$-0.1\%$ to $+0.3\%$, and on Electricity and Traffic they cost 1.2\% and 7.0\%. The branch alone, without the loss,
-improves on S-Mamba on nine datasets ($p = 0.27$), by 5.7--9.2\% on PEMS, and costs 5.3\% on Traffic.
+\emph{On the sensor networks the branch carries most of the gain.} Alone, the branch lowers the MSE of S-Mamba by
+5.7--10.3\% on the four PEMS datasets and the loss by 1.9--5.3\%; together they gain 8.6--11.5\%, about the sum on
+PEMS03 and PEMS07 and less on PEMS04 and PEMS08 (interaction $+1.8$ and $+5.5$ points; on PEMS08 both are level with the
+branch alone in MSE but better in MAE, $-7.5\%$ against $-4.1\%$). On top of the loss the branch lowers the MSE by
+4.6--9.8\% on PEMS (MAE 2.8--6.0\%) and by 1.7\% on Solar-Energy; on Traffic it costs 5.3\% alone and 12.3\% on top of
+the loss. The lags count on PEMS as well. The variant w/o lags gives every pair one input-adaptive weight at lag 0 (the
+summaries and scoring network of Eq.~\eqref{eq:dyn} with one output instead of $R$) and sets the lags of the loss to
+zero; \model{} is 1.1--3.2\% better than it on all four PEMS datasets (MAE 0.6--2.0\%), while on ETT, Exchange, Weather
+and Solar-Energy the lags change the MSE by $-0.1\%$ to $+0.3\%$, and on Electricity and Traffic they cost 1.2\% and
+7.0\%. This variant removes the lags from branch and loss at once, so it does not separate the two.
 
-\emph{What the loss trains.} The absolute-error form of the loss of Eq.~\eqref{eq:lagloss} alone, $(1 -
-\lambda)\,\mathrm{MSE} + \lambda\,\mathrm{MAE}$, is as good as or better than the full loss on ETTh1, Weather and
-Electricity ($-0.1\%$, $-0.5\%$ and $-1.3\%$ against \model{}), where the MSE alone is worse ($+1.5\%$, $+1.1\%$ and
-$+0.9\%$): there the gain comes from the form of the loss, which is also why the MAE improves on all thirteen datasets.
-The lag-aligned neighbour term adds 0.3--3.6\% on ETTh2, ETTm1, ETTm2, Exchange, PEMS03, PEMS04 and PEMS07, and costs
-0.4--1.4\% on Weather, Solar-Energy and Electricity, 2.5\% on Traffic and 4.2\% on PEMS08, whose seed spread is the
-largest of the sensitivity study. The loss is best read as a robust objective with a cross-variable consistency term
-that helps where the lagged relations of training hold.
+\emph{What the loss trains.} Its absolute-error part alone, $(1 - \lambda)\,\mathrm{MSE} + \lambda\,\mathrm{MAE}$,
+is as good as the full loss on ETTh1, Weather and Electricity, where the MSE alone is worse; the lag-aligned neighbour
+term adds 0.3--3.6\% on seven datasets and costs 0.4--4.2\% on five (Section~\sref{app:factorial}). The loss is best
+read as a robust objective with a cross-variable consistency term that helps where the lagged relations of training
+hold.
 
 \emph{Neighbours, kernels and the parameters of the scan.} Input-adaptive kernels beat static ones where the branch
 carries its gain, on the four PEMS datasets (by 0.5--2.5\%) and on Solar-Energy (0.3\%), and lose on Electricity,
@@ -179,7 +187,8 @@ Eq.~\eqref{eq:ccf} on PEMS03, PEMS04 and PEMS08 (by 1.3--5.0\%) and better on th
 differ (by 0.8--3.0\%): the ranking adds accuracy on three PEMS networks; elsewhere the selection only bounds the cost
 of the branch. Shifting $\mathbf{C}$ and $\boldsymbol{\Delta}$ besides $\mathbf{B}$ lowers the MSE on ten datasets, by
 at most 0.9\% ($p = 0.09$), and raises it on PEMS03, PEMS07 and PEMS08 (by up to 2.0\%). $\mathbf{B}$ alone was fixed
-in development (Section~\sref{app:dev}) and stays: choosing all three now would choose on the test splits.
+in development on test errors, and validation would have chosen all three (Section~\ref{sec:setup}); we keep it, since
+switching now would choose on these test results.
 
 \begin{table*}[pos=t]
 \caption{Ablation of \model: change (\%) of the MSE and MAE, averaged over the four forecast lengths, when one
@@ -190,7 +199,7 @@ at their peak lags; static kernels: \dlt{} instead of \dltdyn{} in the branch; s
 $\boldsymbol{\Delta}$: Eq.~\eqref{eq:selB} applied to all three; S-Mamba: neither branch nor loss. Seed 2021, and for
 w/o loss and S-Mamba the seeds of Tables~\ref{tab:full_traffic}--\ref{tab:full_other} (--: on ETT and Exchange every
 other variate is a neighbour, as in \model{}). Last column: datasets on which the variant is worse, with the $p$-value
-of a two-sided sign test.}
+of a two-sided sign test (descriptive, one seed).}
 \label{tab:ablation}
 \centering
 \setlength{\tabcolsep}{2.6pt}
@@ -205,26 +214,27 @@ Section~\ref{sec:why} before training any model on them, against a criterion fix
 (Section~\sref{app:road}): at least as many lagged neighbour pairs (peak at lag 1 or more) as PEMS08 (40.1\%), a
 neighbour correction that lowers the test MSE by at least 10\%, and at least 100 variables. METR-LA (46.7\%,
 $-11.0\%$) and Seattle Loop (41.4\%, $-16.6\%$ over 2015) pass; for the cost we use the first four months of Seattle,
-which fall just short (39.0\%, $-22.1\%$).
+which fall just short (39.0\%, $-22.1\%$). The second criterion read the test splits of the candidates, before any model
+ran on them, so the two networks are a screened external validation rather than an independent test; on the validation
+splits the same criterion selects the same networks (Table~\sref{tab:screen}).
 
 Table~\ref{tab:road} gives the results. \model{} has the lowest average MSE and MAE of the five models on both
 networks. On METR-LA it lowers the MSE of S-Mamba by 6.4\% and the MAE by 5.0\% (lower MSE in 11 of the 12 seed-paired
 runs), and its average MSE is 5.5\% below that of the next model, iTransformer. On Seattle the next model is S-Mamba,
 whose MSE and MAE \model{} lowers by 0.5\% and 0.6\% (8 of 12 runs); S-Mamba is best at $H = 12$. Over the eight
-settings, \model{} has the lowest MSE in seven and the lowest MAE in six; the channel-independent PatchTST and DLinear
-are last on both networks.
+settings, \model{} has the lowest MSE in seven and the lowest MAE in six.
 
 The variants split this gain. On METR-LA, as on PEMS, the branch adds to the loss: the loss alone (w/o branch) lowers
 the MSE of S-Mamba by 2.5\%, and the branch lowers it by a further 4.0\% (10 of the 12 runs). On Seattle the loss
-carries the small gain (1.1\%, 10 of 12 runs), and the branch costs 0.6\% (5 of 12 runs better). The lags count on
-neither network: the variant with every neighbour at lag 0 is as accurate, \model{} being 0.3\% better in MSE on METR-LA
-(8 of 12 runs) and 0.4\% worse on Seattle (4 of 12 runs). A share of lagged pairs like that of PEMS08 is thus not enough
-for the lags to count as on PEMS (1.1--3.2\%, Section~\ref{sec:ablation}), and the screening does not predict the size
-of the gain either: the neighbour correction is larger on Seattle than on METR-LA, the gain of the branch far smaller.
-The diagnostic measures what the neighbours add to a linear forecaster of one variable, not to S-Mamba, whose layers
-already mix the variables. Without the filled readings of METR-LA (12.2\% of the test targets), \model{} keeps the
-lowest average errors of the five models and lowers the MSE and MAE of S-Mamba by 7.0\% and 5.1\%
-(Table~\sref{tab:road_masked}).
+carries the small gain (1.1\%, 10 of 12 runs), and the branch costs 0.6\% (5 of 12 runs better); the branch alone
+was not run here. The lags make no measurable difference on either network: \model{} is 0.3\% better in MSE than the
+variant with every neighbour at lag 0 on METR-LA (8 of 12 runs) and 0.4\% worse on Seattle (4 of 12 runs). A share of
+lagged pairs like that of PEMS08 is thus not enough for the lags to count as on PEMS (1.1--3.2\%,
+Section~\ref{sec:ablation}), and the screening does not predict the size of the gain either: the neighbour correction is
+larger on Seattle than on METR-LA, the gain of the branch far smaller. The diagnostic measures what the neighbours add
+to a linear forecaster of one variable, not to S-Mamba, whose layers already mix the variables. Without the filled
+readings of METR-LA (12.2\% of the test targets), \model{} keeps the lowest average errors of the five models and lowers
+the MSE and MAE of S-Mamba by 7.0\% and 5.1\% (Table~\sref{tab:road_masked}).
 
 \begin{table*}[pos=t]
 \caption{Results on the lag-rich road networks METR-LA and Seattle Loop (January--April 2015): test MSE and MAE, mean
@@ -336,9 +346,8 @@ train: change of the MSE that the neighbour correction brings.}
 
 \subsubsection{Generalisation to later months}
 \label{sec:holdout}
-Two choices of the configuration---$\mathbf{B}$ as the shifted parameter and the learning rate of the branch---were
-made after test errors of the benchmark split had been seen (Section~\ref{sec:setup}); the ETT holdout is an
-independent test of them (Table~\ref{tab:holdout}). \model{} lowers the MSE of S-Mamba on ETTh1, ETTh2 and ETTm2 by
+The ETT holdout tests the two choices made on benchmark test errors (Section~\ref{sec:setup};
+Table~\ref{tab:holdout}). \model{} lowers the MSE of S-Mamba on ETTh1, ETTh2 and ETTm2 by
 1.7--1.8\% (34 of 36 runs) and the MAE in all 16 settings. On ETTm1 its MSE is 2.3\% higher and none of the 12 runs is
 better, although its MAE is 0.4\% lower and its validation MSE 0.4\% below that of S-Mamba. The controls attribute the
 gain as on the benchmark: S-Mamba trained with the loss improves on S-Mamba on all four datasets (46 of 48 runs), and

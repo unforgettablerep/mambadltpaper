@@ -7,7 +7,7 @@
   \item Lagged neighbour signals from multi-lag kernels shift the input matrix of the scan.
   \item A lag-aligned loss penalises error gaps between a variable and its lagged sources.
   \item One configuration lowers S-Mamba's MSE on 12 of 13 datasets, MAE on all 13.
-  \item Branch and lags carry the 8.9--11.5\% MSE gain on the four PEMS traffic networks.
-  \item It leads five models on METR-LA and Seattle, where lag-0 neighbours do as well.
+  \item The branch gives most of the PEMS gain; the loss gives the broad gain elsewhere.
+  \item It leads five models on METR-LA and Seattle; lags add no measurable gain there.
 \end{itemize}
 \end{document}

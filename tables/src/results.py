@@ -22,6 +22,10 @@ paper and the repository report the same numbers:
                                                            at the learning rate chosen on validation
     speed_masked() output/speed/speed_masked.tsv          the same script (its load_masked()): METR-LA scored on the
                                                            readings the data file has, test passes of the runs' checkpoints
+    script(name)   scripts/ablation/<name>.py             the audit checks of that repository, as modules: vali_select
+                                                           (the two choices made with test errors in view, made again on
+                                                           the best validation loss: sites(), pairs(), headline()) and
+                                                           factorial (the branch x loss decomposition: splits())
 
 Arms (job names <dataset>_<horizon>_<arm>): sel_B_ll is DLT-Mamba (the paper's name for the configuration), smamba
 S-Mamba, sel_B_samelr DLT-Mamba without the loss, smamba_ll S-Mamba with the loss, sel_B_nolag_ll the neighbours at
@@ -228,7 +232,11 @@ class Stores:
         return table.load_masked(cells)
 
     def _speed_table(self):
-        spec = importlib.util.spec_from_file_location('speed_table', self.repo / 'scripts' / 'ablation' / 'speed_table.py')
-        table = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(table)
-        return table
+        return self.script('speed_table')
+
+    def script(self, name):
+        """the module scripts/ablation/<name>.py of that repository (its own filters and rules)"""
+        spec = importlib.util.spec_from_file_location(name, self.repo / 'scripts' / 'ablation' / f'{name}.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module

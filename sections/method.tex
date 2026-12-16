@@ -2,13 +2,13 @@
 \label{sec:method}
 
 In this section, we present \model{}. Its overall architecture is shown in Fig.~\ref{fig:arch}; it consists of four
-parts. S-Mamba (Section~\ref{sec:smamba}) is kept with all of its components and settings. A distributed-lag transfer
-branch, \dltdyn{}, computes for every variable a \emph{lag signal} $z_i \in \R^T$ from the normalised windows of a few
-neighbours (Section~\ref{sec:branch}). A small network turns the lag signal into a shift of the input matrix
-$\mathbf{B}$ of the selective scan at the token of that variable, in every Mamba block (Section~\ref{sec:selection}).
-A lag-aligned cross-variable loss trains the model (Section~\ref{sec:loss}). The neighbours $\N(i)$ of every variable
-and their peak lags $d_{ij}$ are selected once from the training split (Section~\ref{sec:neighbours}); the branch and
-the loss use the same pairs.
+parts. S-Mamba (Section~\ref{sec:smamba}) is kept with all of its components and settings. The distributed-lag
+transfer branch \dltdyn{} of~\cite{author2026dlt} computes for every variable a \emph{lag signal} $z_i \in \R^T$ from
+the normalised windows of a few neighbours (Section~\ref{sec:branch}). A small network turns the lag signal into a shift
+of the input matrix $\mathbf{B}$ of the selective scan at the token of that variable, in every Mamba block
+(Section~\ref{sec:selection}). A lag-aligned cross-variable loss trains the model (Section~\ref{sec:loss}). The
+neighbours $\N(i)$ of every variable and their peak lags $d_{ij}$ are selected once from the training split
+(Section~\ref{sec:neighbours}); the branch and the loss use the same pairs.
 
 \begin{figure*}[pos=t]
   \centering
@@ -25,58 +25,50 @@ the loss use the same pairs.
   \label{fig:arch}
 \end{figure*}
 
-\subsection{Lag-aware neighbour selection}
-\label{sec:neighbours}
-Neighbours are selected once, from the training split only. We take first differences of the standardised training
-series, which removes trends and slow components shared by all variables, standardise them again ($\Delta\xt$), and
-compute lagged correlations over the last $n$ steps ($n \le 8000$):
+\subsection{The distributed-lag transfer branch}
+\label{sec:branch}
+The branch is the \dltdyn{} operator of~\cite{author2026dlt}, unchanged; we summarise it and refer to that manuscript
+for its design.
+
+\paragraph{Neighbours}\label{sec:neighbours} Neighbours are fixed once on the training split. On the first differences
+of the standardised training series, standardised again ($\Delta\xt$), the lagged correlations over the last $n \le
+8000$ steps are
 \begin{equation}
   \rho_{ij}(\tau) = \frac{1}{n - \tau} \sum_{t} \Delta\xt_i(t)\, \Delta\xt_j(t - \tau), \qquad \tau = 0, \ldots, L .
   \label{eq:ccf}
 \end{equation}
-Each target $i$ keeps the $k$ sources with the largest $\max_\tau |\rho_{ij}(\tau)|$, and $d_{ij} = \arg\max_\tau
-|\rho_{ij}(\tau)|$ is the peak lag at which source $j$ leads target $i$. The selection costs $O(LC^2n)$ once and is
-stored with the model. Its purpose is to bound the cost of the branch; Section~\ref{sec:ablation} shows that random
-neighbours at their own peak lags are about as accurate overall.
+Target $i$ keeps as neighbours $\N(i)$ the $k$ sources with the largest $\max_\tau |\rho_{ij}(\tau)|$, and $d_{ij} =
+\arg\max_\tau |\rho_{ij}(\tau)|$ is the lag at which $j$ leads $i$ most strongly. This costs $O(LC^2n)$ once and
+bounds the cost of the branch; random neighbours are about as accurate overall (Section~\ref{sec:ablation}).
 
-\subsection{The distributed-lag transfer branch}
-\label{sec:branch}
-\paragraph{Operator} The branch passes each neighbour's normalised window through a pair-specific lag kernel $K_{ij}
-\in \R^{L+1}$ and sums the results:
+\paragraph{Operator and lag basis} Each neighbour's normalised window is filtered by a kernel $K_{ij} \in \R^{L+1}$ of
+its pair, and the results are summed,
 \begin{equation}
   z_i(t) = \sum_{j \in \N(i)} \sum_{\tau = 0}^{L} K_{ij}(\tau)\, \xt_j(t - \tau), \qquad t = 1, \ldots, T,
   \label{eq:dlt}
 \end{equation}
-with $\xt_j(s) = 0$ (the window mean) for $s \le 0$. The kernel transports what source $j$ sends into the time frame
-of target $i$: if the effect of $j$ on $i$ arrives after five steps and decays over the next ten, $K_{ij}$ concentrates
-its mass on lags 5 to 15. With all other variables as neighbours and free kernels, $z_i$ is the distributed-lag term of
-Eq.~\eqref{eq:dl}. The common cross-variable mechanisms are special cases: scalar mixing of whole series is $K_{ij} =
-a_{ij} e_0$, a single-lag shift is $K_{ij} = a_{ij} e_{d_{ij}}$, and a $P$-tap kernel vanishes beyond lag $P - 1$
-($e_d$ denotes the unit impulse at lag $d$).
-
-\paragraph{Shared lag basis} A free kernel needs $Ck(L{+}1)$ parameters and estimates every lag of every pair
-separately. Following the distributed-lag literature (Section~\ref{sec:dlm}), every kernel is a combination of $R \ll
-L{+}1$ basis profiles, which are learned from data and shared by all pairs:
+with $\xt_j(s) = 0$ for $s \le 0$. The kernel maps what source $j$ sends into the time frame of target $i$; with all
+variables as neighbours and free kernels, $z_i$ is the distributed-lag term of Eq.~\eqref{eq:dl}, and scalar mixing
+($K_{ij} = a_{ij} e_0$) and a single-lag shift ($K_{ij} = a_{ij} e_{d_{ij}}$, $e_d$ the unit impulse at lag $d$) are
+special cases. As in the Almon model, every kernel combines $R \ll L{+}1$ profiles that are learned and shared by all
+pairs,
 \begin{equation}
-  K_{ij}(\tau) = \sum_{r=1}^{R} \alpha_{ijr}\, \phi_r(\tau) .
+  K_{ij}(\tau) = \sum_{r=1}^{R} \alpha_{ijr}\, \phi_r(\tau) ,
   \label{eq:basis}
 \end{equation}
-This reduces the kernel parameters to $CkR + R(L{+}1)$ and lets every pair borrow strength from all others through the
-shared profiles. The basis is initialised with delayed, decaying exponentials, $\phi_r(\tau) \propto \exp\!\bigl(-(\tau -
-\delta_r)/s_r\bigr)\,\mathbf{1}[\tau \ge \delta_r]$, with onsets $\delta_r$ evenly spaced in $[0, 0.6L]$ and scales $s_r$
-log-spaced in $[1, L/4]$, normalised to unit norm; the coefficients start at $\alpha_{ijr} \sim \mathcal{N}(0, 0.01^2)$.
+with $CkR + R(L{+}1)$ parameters instead of $Ck(L{+}1)$; the basis starts as delayed, decaying exponentials and the
+coefficients near zero.
 
-\paragraph{Input-adaptive coefficients} Lead--lag relations change with the operating regime: congestion propagates
-differently at rush hour than at night. The branch therefore modulates the coefficients with the current window
-(\dltdyn{}). A shared linear map summarises each normalised window, $s_i = W_{\mathrm{d}}\xt_i + b_{\mathrm{d}} \in
-\R^{d}$, and a small network $g: \R^{2d} \to \R^{R}$ (two layers with 32 hidden units and GELU) scores each pair:
+\paragraph{Input-adaptive coefficients} Lead--lag relations depend on the regime (congestion spreads differently at
+rush hour than at night), so \dltdyn{} scales the coefficients with the current windows. With window summaries $s_i =
+W_{\mathrm{d}}\xt_i + b_{\mathrm{d}} \in \R^{d}$ and a network $g: \R^{2d} \to \R^{R}$ (two layers, 32 hidden units,
+GELU, the last layer initialised to zero),
 \begin{equation}
-  \alpha_{ijr}(X) = \alpha_{ijr} \bigl( 1 + \tanh g_r([s_i; s_j]) \bigr) .
+  \alpha_{ijr}(X) = \alpha_{ijr} \bigl( 1 + \tanh g_r([s_i; s_j]) \bigr) ,
   \label{eq:dyn}
 \end{equation}
-The modulation keeps the sign of each coefficient and bounds its magnitude in $(0, 2|\alpha_{ijr}|)$; the last layer of
-$g$ is initialised to zero, so that the kernels start static. Section~\ref{sec:ablation} compares \dltdyn{} with the
-static kernels of Eq.~\eqref{eq:basis} (\dlt{}).
+which keeps the sign of each coefficient and bounds its magnitude by $2|\alpha_{ijr}|$. The kernels start static;
+Section~\ref{sec:ablation} compares \dltdyn{} with the static kernels of Eq.~\eqref{eq:basis} (\dlt{}).
 
 \subsection{Lag-conditioned selection}
 \label{sec:selection}
@@ -99,10 +91,9 @@ Over variate tokens, $\mathbf{B}_l$ decides what variable $l$ writes into the st
 are forecast (Section~\ref{sec:smamba}). With Eq.~\eqref{eq:selB}, this depends, per window, on what the neighbours of
 $l$ sent over the last $L$ steps, aligned by the kernels: the lag information shapes the cross-variable mixing itself,
 instead of being added to a forecast that the backbone has already formed. The same signal could shift $\mathbf{C}_l$
-(what a variable reads) and $\boldsymbol{\Delta}_l$ (how far the state moves) as well; $\mathbf{B}$ alone was as
-accurate as all three in the development runs and, in the final ablation, is up to 0.9\% behind them on ten datasets and
-ahead on three, by 2.0\% on PEMS07 and PEMS08 (Section~\ref{sec:ablation}, Section~\sref{app:dev}); it changes only what
-is written, not how the state of S-Mamba decays.
+(what a variable reads) and $\boldsymbol{\Delta}_l$ (how far the state moves) as well. $\mathbf{B}$ alone, which
+changes what is written but not how the state decays, was chosen in development with test errors in view; validation
+data would have chosen all three (Sections~\ref{sec:setup} and~\ref{sec:ablation}).
 
 \subsection{Lag-aligned cross-variable loss}
 \label{sec:loss}
@@ -117,7 +108,8 @@ is written, not how the state of S-Mamba decays.
 where $\varepsilon = \hat{y} - y$ is the forecast error on the standardised scale, $P = \{(i, j, t) : j \in \N(i),\
 d_{ij} < t \le H\}$ the set of lagged neighbour pairs within the horizon, and both terms are averaged over the
 mini-batch. The second term follows CvLoss~\cite{ding2026cvloss}, an $\ell_1$ penalty on the differences between the
-errors of pairs of variables, but restricts it to the neighbours of the branch and aligns each pair at its peak lag.
+errors of pairs of variables, but compares each variable with its neighbours only, at their step-level peak lags,
+where CvLoss compares patches of all pairs (Section~\ref{sec:related}).
 Since
 \begin{equation}
 \begin{split}

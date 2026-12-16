@@ -48,8 +48,8 @@
   \hlitem{Lagged neighbour signals from multi-lag kernels shift the input matrix of the scan.}%
   \hlitem{A lag-aligned loss penalises error gaps between a variable and its lagged sources.}%
   \hlitem{One configuration lowers S-Mamba's MSE on 12 of 13 datasets, MAE on all 13.}%
-  \hlitem{Branch and lags carry the 8.9--11.5\% MSE gain on the four PEMS traffic networks.}%
-  \hlitem{It leads five models on METR-LA and Seattle, where lag-0 neighbours do as well.}}
+  \hlitem{The branch gives most of the PEMS gain; the loss gives the broad gain elsewhere.}%
+  \hlitem{It leads five models on METR-LA and Seattle; lags add no measurable gain there.}}
 \newcommand{\printhighlights}{%
   \par\vskip 10pt
   \noindent H\,I\,G\,H\,L\,I\,G\,H\,T\,S\par
@@ -118,7 +118,7 @@
 
 \title [mode = title]{DLT-Mamba: Lag-Conditioned Selective State Spaces for Multivariate Time Series Forecasting}
 \tnotemark[1]
-\tnotetext[1]{Draft v0.8 (16 December 2026). Passages marked \todo{\ldots} are pending: the author information and
+\tnotetext[1]{Draft v0.9 (16 December 2026). Passages marked \todo{\ldots} are pending: the author information and
 the declarations. Sections and tables numbered S1, S2, \ldots\ are in the supplementary material.}
 
 \author[1]{First Author}
@@ -131,20 +131,20 @@ the declarations. Sections and tables numbered S1, S2, \ldots\ are in the supple
 \cortext[1]{Corresponding author}
 
 \begin{abstract}
-Cross-variable effects in multivariate time series arrive after a delay and spread over several steps, yet the
-selective scan with which S-Mamba mixes its variate tokens sees no lags. We propose \model{}, which brings lagged
-neighbour information into this scan. A distributed-lag transfer (\dlt) branch passes the series of a few neighbours,
-chosen by lagged cross-correlation on the training split, through input-adaptive multi-lag kernels built from a shared
-lag basis. Its output shifts the input matrix of the scan, which controls how each variable enters the state. A
-lag-aligned loss penalises disagreements between the error of a variable and the lagged errors of its neighbours. One
+Cross-variable effects in multivariate time series are delayed and spread over several steps, yet the selective
+scan with which S-Mamba mixes its variate tokens sees no lags. \model{} brings lagged neighbour information into this
+scan with a distributed-lag transfer (\dlt) branch from separate work, which passes the series of a few neighbours,
+chosen by lagged cross-correlation, through input-adaptive multi-lag kernels. Its output shifts the input matrix of the
+scan, which controls how each variable enters the state; a lag-aligned loss ties the error of a variable to the lagged
+errors of its neighbours. One
 configuration serves all thirteen datasets of the S-Mamba benchmark. Against S-Mamba under the same protocol, \model{}
-lowers the MSE on twelve datasets (sign test $p = 0.003$) and the MAE on all thirteen, by 8.9--11.5\% in MSE on the
-four PEMS traffic networks and 1.3--2.9\% on the others except Traffic ($+11.0\%$). Among eleven models, it has the
-lowest average MSE on five datasets and MAE on nine. Ablations credit the loss with the broad gain and the branch and
-its lags with the PEMS gain. On later ETT months unused in development, it stays ahead of S-Mamba on three of four
-datasets. On METR-LA and Seattle Loop, two road networks chosen for their lead--lag structure, it has the lowest average
-errors of five models, though its branch helps only on METR-LA and its lags on neither. It needs 1.14--1.28 times the
-training time of S-Mamba.
+lowers the MSE on twelve datasets and the MAE on all thirteen, by 8.9--11.5\% in MSE on the four PEMS networks and
+1.3--2.9\% on the others except Traffic ($+11.0\%$). Among eleven models, it has the lowest average MSE on five
+datasets and MAE on nine. A decomposition credits the loss with the broad gain and the branch with most of the PEMS
+gain. Two design choices saw benchmark test errors; on later ETT months unused in development, \model{} stays ahead of
+S-Mamba on three of four datasets, through the loss. On METR-LA and Seattle Loop, road networks screened for lead--lag
+structure, it has the lowest average errors of five models, though its branch helps only on METR-LA and its lags
+measurably on neither. It needs 1.14--1.28 times the training time of S-Mamba.
 \end{abstract}
 
 %% Highlights: printed on the title page (\highlightitems above) and, as Elsevier asks, in the separate file
@@ -181,10 +181,10 @@ have appeared to influence the work reported in this paper. \todo{confirm}
 \todo{funding sources (funder, grant number) and acknowledgements.}
 
 \section*{Appendix A. Supplementary data}
-The supplementary material gives the development of the configuration (Section~\sref{app:dev}), the look-back and
-robustness values (Sections~\sref{app:lookback} and~\sref{app:robustness}), the reproduction of the baselines
-(Section~\sref{app:baselines}), the screening, data, learning rates and masked scores of the road networks
-(Section~\sref{app:road}) and the errors of the visualised forecasts (Section~\sref{app:case}).
+The supplementary material gives the parts taken from \dlt{} (Section~\sref{app:dlt}), the development of the
+configuration and its choices made again on validation data (Section~\sref{app:dev}), the decomposition of the gain
+(Section~\sref{app:factorial}), the look-back, robustness and baseline values, the screening, data and learning rates
+of the road networks, and the errors of the visualised forecasts.
 
 \section*{Data availability}
 All datasets are publicly available (Section~\ref{sec:data}). Code and experiment records: \todo{repository URL}.

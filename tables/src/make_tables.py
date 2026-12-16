@@ -34,6 +34,13 @@ lookback.tex           look-back 48 to 720 at H = 96, five models               
 lookback_seeds.tex     the same for DLT-Mamba and PatchTST over three seeds (ETTm1, Weather)   output/lookback/lookback.tsv
 robustness.tex         zero-shot Gaussian noise and missing values                        output/robustness/robustness.tsv
 baselines.tex          our runs of S-Mamba and the baselines against the published MSE    final.tsv, lookback.tsv
+factorial.tex          S-Mamba, the loss alone, the branch alone and both, with the interaction (benchmark split, ETT
+                       holdout, road networks)      scripts/ablation/factorial.py of the mambadlt repository (splits())
+dev_sites.tex          development: where the lag signal enters, change of the test MSE and of the best validation loss
+                       against S-Mamba          scripts/ablation/vali_select.py of the mambadlt repository (sites())
+vali_select.tex        development: the two choices made with test errors in view, made again on the best validation
+                       loss of the same runs      scripts/ablation/vali_select.py (pairs()); headline() and
+                                                  references() (the S-Mamba runs of the DLT repository) printed
 """
 import collections
 import json
@@ -333,6 +340,53 @@ for v in ('sel_B_ll_randnb', 'sel_B_ll_static', 'sel_ll'):
             tot[0] += c[v][sd]['mse']
             tot[1] += c['sel_B_ll'][sd]['mse']
     print(f'  {v}: summed MSE over the shared settings {pct(tot[0] / tot[1] - 1)}')
+
+# ===================================================================================== branch x loss (supplement)
+# S-Mamba, the loss alone (smamba_ll), the branch alone (sel_B_samelr) and both (sel_B_ll) on the seeds the four share:
+# splits() of scripts/ablation/factorial.py of the mambadlt repository (benchmark split, seed 2021: smamba_ll ran one
+# seed; ETT holdout and road networks, seeds 2021-2023; the road networks have no branch-only run)
+print('\n== branch x loss: change against S-Mamba (interaction: both - branch - loss + S-Mamba, in % of S-Mamba)')
+FAC = S.script('factorial').splits()
+FAC_EFFECTS = ('loss', 'branch', 'both', 'interaction')
+FAC_TITLE = {'Benchmark split': 'Benchmark split (seed 2021)', 'ETT holdout': 'ETT holdout (three seeds)',
+             'Road networks': 'Road networks (three seeds; no run of the branch alone)'}
+lines = [r'\begin{tabular}{l|c|cccc|c|cccc}', r'\toprule',
+         r' & \multicolumn{5}{c|}{MSE} & \multicolumn{5}{c}{MAE} \\', r'\cmidrule(lr){2-6} \cmidrule(lr){7-11}',
+         r'Dataset & S-Mamba & Loss & Branch & Both & Inter. & S-Mamba & Loss & Branch & Both & Inter. \\']
+for title, dec in FAC:
+    lines += [r'\midrule', r'\multicolumn{11}{l}{\emph{' + FAC_TITLE[title] + r'}} \\', r'\midrule']
+    for ds, r in dec.items():
+        cells = []
+        for k in ('mse', 'mae'):
+            cells.append(f"{r['value'][k]['smamba']:.3f}")
+            cells += [tpct(r['effect'][k][e]) if e in r['effect'][k] else '--' for e in FAC_EFFECTS]
+        lines.append(f'{dsn(ds)} & ' + ' & '.join(cells) + r' \\')
+        print(f'  {title} {ds} (seeds {r["seeds"]}): MSE ' + ', '.join(
+            f'{e} {pct(r["effect"]["mse"][e])}' + (' [{} .. {}]'.format(*(pct(x) for x in r['range']['mse'][e])) if r['range'] else '')
+            for e in FAC_EFFECTS if e in r['effect']['mse']) + '; MAE ' +
+            ', '.join(f'{e} {pct(r["effect"]["mae"][e])}' for e in FAC_EFFECTS if e in r['effect']['mae']))
+lines += [r'\bottomrule', r'\end{tabular}']
+write('factorial.tex', lines)
+FAC_BENCH = dict(FAC)['Benchmark split']
+
+
+def fac_range(datasets, e, k='mse', dec=None):
+    v = [(dec or FAC_BENCH)[d]['effect'][k][e] for d in datasets]
+    return f'{100 * min(v):+.1f} .. {100 * max(v):+.1f} %'
+
+
+PEMS = ['PEMS03', 'PEMS04', 'PEMS07', 'PEMS08']
+for e in FAC_EFFECTS:
+    print(f'  PEMS {e}: MSE {fac_range(PEMS, e)}, MAE {fac_range(PEMS, e, "mae")}')
+print('  PEMS share of the branch alone in both (MSE): ' + ', '.join(
+    f'{d} {FAC_BENCH[d]["effect"]["mse"]["branch"] / FAC_BENCH[d]["effect"]["mse"]["both"]:.3f}' for d in PEMS))
+CALM = ['ETTm1', 'ETTm2', 'ETTh1', 'ETTh2', 'Exchange', 'Weather']
+for e in FAC_EFFECTS:
+    print(f'  ETT, Exchange, Weather {e}: MSE {fac_range(CALM, e)}; all but PEMS and Traffic: '
+          f'{fac_range([d for d in DS_ALL if d not in PEMS + ["Traffic"]], e)}')
+FAC_HOLD = dict(FAC)['ETT holdout']
+for e in FAC_EFFECTS:
+    print(f'  holdout {e}: MSE {fac_range(list(FAC_HOLD), e, dec=FAC_HOLD)}, MAE {fac_range(list(FAC_HOLD), e, "mae", FAC_HOLD)}')
 
 # ===================================================================================== ETT holdout
 print('\n== ETT holdout (three seeds)')
@@ -686,23 +740,24 @@ write('time_step.tex', lines)
 # references PEMS08 and PEMS04 first. The criterion, fixed before any model ran on a candidate: lagged pairs (peak at
 # lag 1 or more) at least PEMS08's share, a neighbour correction of the test MSE of at least 10 %, at least 100 variables.
 REF = SCREEN['PEMS08']['lag_ge1_share']
-lines = [r'\begin{tabular}{l|c|r|r|c|c|c|c|c}', r'\toprule',
-         r'Series & Step & Variates & Steps & Peak $|\rho|$ & Lag $\geq 1$ (\%) & Lag $\geq 3$ (\%) & Test (\%) & Passes \\',
-         r'\midrule']
+lines = [r'\begin{tabular}{l|c|r|r|c|c|c|c|c|c}', r'\toprule',
+         r'Series & Step & Variates & Steps & Peak $|\rho|$ & Lag $\geq 1$ (\%) & Lag $\geq 3$ (\%) & Test (\%) & '
+         r'Val.\ (\%) & Passes (test\,/\,val.) \\', r'\midrule']
 SCREEN_NAMES = {'Seattle': 'Seattle, 2015', 'Seattle, January-April': 'Seattle, January--April 2015',
                 'SHMETRO': 'Shanghai metro', 'China PM2.5': 'PM2.5, 218 stations'}
 for r in S.mechanism('screen_lag'):
     ok = r['lag_ge1_share'] >= REF and r['nb_test'] <= -0.10 and r['variables'] >= 100
+    ok_val = r['lag_ge1_share'] >= REF and r['nb_val'] <= -0.10 and r['variables'] >= 100
     if not r.get('reference'):
-        assert ok == r['qualifies'], r['name']
-    verdict = 'reference' if r.get('reference') else ('yes' if ok else 'no')
+        assert ok == r['qualifies'] and ok_val == r['qualifies_val'], r['name']
+    verdict = 'reference' if r.get('reference') else ('yes' if ok else 'no') + r'\,/\,' + ('yes' if ok_val else 'no')
     lines.append(f"{SCREEN_NAMES.get(r['name'], r['name'])} & {r['step']} & {r['variables']} & {thousands(r['steps'])} & "
                  f"{r['ccf_peak']:.2f} & {100 * r['lag_ge1_share']:.1f} & {100 * r['lag_ge3_share']:.1f} & "
-                 f"{tpct(r['nb_test'])} & {verdict} \\\\")
+                 f"{tpct(r['nb_test'])} & {tpct(r['nb_val'])} & {verdict} \\\\")
     if r['name'] == 'PEMS04':
         lines.append(r'\midrule')
-    print(f"  screening table, {r['name']}: lag >= 1 {100 * r['lag_ge1_share']:.1f} %, test {pct(r['nb_test'])}, "
-          f"{r['variables']} variables -> {verdict}")
+    print(f"  screening table, {r['name']}: lag >= 1 {100 * r['lag_ge1_share']:.1f} %, test {pct(r['nb_test'])}, validation "
+          f"{pct(r['nb_val'])}, training {pct(r['nb_train'])}, {r['variables']} variables -> {verdict}")
 lines += [r'\bottomrule', r'\end{tabular}']
 write('screen.tex', lines)
 LS = S.mechanism('lag_structure')
@@ -830,3 +885,49 @@ for m, lab in LR_MODELS:
     print(f'  {m}: ' + '; '.join(f'{d} ' + ', '.join(f'{H}: {SP_LR[m][d][H]:g}' for H in horizons(d)) for d in SPEED_DS))
 lines += [r'\bottomrule', r'\end{tabular}']
 write('road_lr.tex', lines)
+
+
+
+# ===================================================================================== development (supplement)
+# The two choices made with test errors in view (the site of the lag signal, the branch's learning rate), made again on
+# the best validation loss of the same runs: scripts/ablation/vali_select.py of the mambadlt repository
+print('\n== development: where the lag signal enters, change of the test MSE (best validation loss) against S-Mamba')
+VS = S.script('vali_select')
+lines = [r'\begin{tabular}{l|c|c|c|ccc}', r'\toprule',
+         r' & Output & Variate & Selection & \multicolumn{3}{c}{One selection parameter} \\', r'\cmidrule(lr){5-7}',
+         r' & correction & token & $\mathbf{B}$, $\mathbf{C}$, $\boldsymbol{\Delta}$ & $\mathbf{B}$ & $\mathbf{C}$ & '
+         r'$\boldsymbol{\Delta}$ \\', r'\midrule']
+for label, n, v in VS.sites():
+    low_t, low_v = (min(VS.SITES, key=lambda k: v[k][i]) for i in (0, 1))
+    cells = []
+    for k in VS.SITES:
+        t, w = tpct(v[k][0] / 100), tpct(v[k][1] / 100)
+        cells.append((r'\best{' + t + '}' if k == low_t else t) + ' (' + (r'\underline{' + w + '}' if k == low_v else w) + ')')
+    if label.startswith('PEMS'):
+        lines.append(r'\midrule')
+    lines.append(f'{label} & ' + ' & '.join(cells) + r' \\')
+    print(f'  {label} ({n} settings): ' + ', '.join(f'{k} {v[k][0]:+.1f} ({v[k][1]:+.1f})' for k in VS.SITES) +
+          f'; lowest on test {low_t}, on validation {low_v}')
+lines += [r'\bottomrule', r'\end{tabular}']
+write('dev_sites.tex', lines)
+
+print('\n== development: the pairs, on test (validation)')
+PAIR_LABEL = {'B': r'$\mathbf{B}$ against $\mathbf{B}$, $\mathbf{C}$, $\boldsymbol{\Delta}$, development (branch at $3 \times 10^{-3}$)',
+              'rate': r"Backbone's rate against $3 \times 10^{-3}$, development ($\mathbf{B}$ alone)",
+              'final': r'$\mathbf{B}$ against $\mathbf{B}$, $\mathbf{C}$, $\boldsymbol{\Delta}$, final evaluation (with the loss)'}
+lines = [r'\begin{tabular}{l|c|c|c|c}', r'\toprule',
+         r'Comparison (first arm against second) & Settings & Mean change (\%) & Settings lower & Datasets lower \\', r'\midrule']
+for name, p in VS.pairs().items():
+    lines.append(f"{PAIR_LABEL[name]} & {p['settings']} & {tpct(p['mean'][0] / 100)} ({tpct(p['mean'][1] / 100)}) & "
+                 f"{p['settings_lower'][0]} ({p['settings_lower'][1]}) & {p['datasets_lower'][0]} ({p['datasets_lower'][1]}) of {p['datasets']} \\\\")
+    print(f"  {name}: {p['settings']} settings, mean {p['mean'][0]:+.1f} ({p['mean'][1]:+.1f}) %, settings lower "
+          f"{p['settings_lower'][0]} ({p['settings_lower'][1]}), datasets lower {p['datasets_lower'][0]} ({p['datasets_lower'][1]}) of "
+          f"{p['datasets']}; per dataset " + ', '.join(f'{d} {t:+.1f} ({w:+.1f})' for d, (t, w, _) in p['per_dataset'].items()))
+lines += [r'\bottomrule', r'\end{tabular}']
+write('vali_select.tex', lines)
+HEAD = VS.headline()
+print('  the configuration validation prefers (sel_ll) against S-Mamba, final evaluation, seed 2021: MSE lower on '
+      f'{sum(v[0] < 0 for v in HEAD.values())}/{len(HEAD)}, MAE on {sum(v[1] < 0 for v in HEAD.values())}; ' +
+      ', '.join(f'{d} {a:+.1f}/{b:+.1f}' for d, (a, b) in HEAD.items()))
+print('  S-Mamba reference of the development runs (seed 2021) taken from the baseline check of the DLT repository: ' +
+      '; '.join(f"{k} {a} of {n} settings (epochs {', '.join(map(str, e))})" for k, (a, n, e) in VS.references().items()))

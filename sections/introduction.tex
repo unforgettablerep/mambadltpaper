@@ -34,15 +34,17 @@ and on the PEMS datasets it kept about a third of the gain that the same signal 
 (Section~\sref{app:dev} of the supplementary material).
 
 We therefore let the lag signal act inside the backbone, on the step that mixes the variables. \model{} keeps S-Mamba
-and adds a distributed-lag transfer (\dlt) branch: every variable receives, from each of $k$ neighbours chosen once by
-lagged cross-correlation on the training split, the neighbour's normalised window passed through a pair-specific kernel
-over $L{+}1$ lags; the kernels are built from a shared, learnable lag basis with input-adaptive coefficients. The
-resulting lag signal shifts the input matrix $\mathbf{B}$ of the selective scan at the token of that variable, through
-a gate that starts at zero, so that the model starts as S-Mamba. A lag-aligned cross-variable loss, which restricts the
-cross-variable loss of CvLoss~\cite{ding2026cvloss} to the neighbours of the branch and aligns each pair at its lag,
-completes the method. Our contributions are:
+and adds the distributed-lag transfer (\dlt) branch of a separate manuscript~\cite{author2026dlt}: every variable
+receives, from each of $k$ neighbours chosen once by lagged cross-correlation on the training split, the neighbour's
+normalised window passed through a pair-specific kernel over $L{+}1$ lags, built from a shared, learnable lag basis
+with input-adaptive coefficients. That manuscript adds the branch to the output of a backbone. Here, its lag signal
+shifts the input matrix $\mathbf{B}$ of the selective scan at the token of that variable, through a gate that starts at
+zero, so that the model starts as S-Mamba. A lag-aligned cross-variable loss, which restricts the cross-variable loss
+of CvLoss~\cite{ding2026cvloss} to the neighbours of the branch and aligns each pair at its lag, completes the method.
+The branch itself is not a contribution of this paper; Section~\sref{app:dlt} lists what is taken from \dlt{} and
+what is new. Our contributions are:
 \begin{itemize}
-  \item \emph{Lag-conditioned selection.} A lag signal from per-pair multi-lag kernels shifts the input matrix of the
+  \item \emph{Lag-conditioned selection.} The lag signal of the \dlt{} branch shifts the input matrix of the
         selective scan over variate tokens, so that lag information decides how a variable is written into the state
         from which the other variables are forecast, instead of correcting the output. Shared by all layers and both
         scan directions, bias-free and zero-initialised, it adds 0.4--1.2\% to the parameters of S-Mamba and keeps the
@@ -50,17 +52,16 @@ completes the method. Our contributions are:
   \item \emph{A lag-aligned cross-variable loss} that penalises disagreements between the error of a variable and the
         lagged errors of its sources, i.e.\ the error of the forecast of their lagged difference.
   \item \emph{One configuration for all thirteen datasets} of the S-Mamba benchmark, evaluated against S-Mamba re-run
-        under the same protocol, with an ablation of every component, two independent tests---later months of the ETT
-        data that no development run used, and two road networks chosen for their lead--lag structure by a model-free
-        screening fixed beforehand---and studies of cost, look-back, robustness, sensitivity and individual forecasts.
+        under the same protocol, with an ablation of every component and a decomposition of the gain into branch and
+        loss, two further tests---later months of the ETT data that no development run used, and two road networks
+        selected by a model-free screening---and studies of cost, look-back, robustness, sensitivity and forecasts.
 \end{itemize}
 
 With one configuration, \model{} lowers the MSE of S-Mamba, run under the same protocol, on twelve of the thirteen
-datasets ($p = 0.003$) and the MAE on all thirteen. On the four PEMS traffic networks the MSE falls by 8.9--11.5\%.
-Against the ten models of the S-Mamba benchmark as published there, \model{} has the lowest average MSE on five
-datasets, three of them PEMS networks, and the lowest average MAE on nine. The ablation attributes the broad gain of
-1--3\% elsewhere to the loss and the gain on the sensor networks to the branch and its lags. Traffic, whose hourly step
-averages the lags away, is the one dataset on which the MSE rises (by 11.0\%), while its MAE falls. On the road
-networks METR-LA and Seattle Loop, \model{} has the lowest average errors of five models; there the branch adds to the
-loss on METR-LA only, and a variant with every neighbour at lag 0 is as accurate: the neighbours carry the gain, not
-their lags.
+datasets (on the four PEMS networks by 8.9--11.5\%) and the MAE on all thirteen; against the ten models of the S-Mamba
+benchmark as published, it has the lowest average MSE on five datasets and the lowest average MAE on nine. On ETT,
+Exchange and Weather the gain is that of the loss; on PEMS the branch alone gives at least 55\% of it, and neighbours
+at lag 0 cost 1.1--3.2\%. On Traffic, whose hourly step averages the lags away, the MSE rises by 11.0\%. Two design
+choices saw benchmark test errors; made on validation data, they lead to the same conclusions
+(Section~\ref{sec:setup}). On the road networks METR-LA and Seattle Loop, \model{} has the lowest average errors of
+five models, but neighbours at lag 0 do as well (within 0.4\%).

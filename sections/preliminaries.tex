@@ -3,15 +3,14 @@
 
 \subsection{Problem statement}
 \label{sec:problem}
-Given a look-back window $X = [x_1, \ldots, x_C]^\top \in \R^{C \times T}$ of $C$ variables, where $x_i \in \R^T$ is
-the history of variable $i$, multivariate forecasting predicts the next $H$ steps $Y = [y_1, \ldots, y_C]^\top \in
-\R^{C \times H}$. We write $x_i(t)$ for the value of variable $i$ at position $t \in \{1, \ldots, T\}$ of the window and
-$\varepsilon_i(t) = \hat{y}_i(t) - y_i(t)$, $t \in \{1, \ldots, H\}$, for the forecast error. Throughout the paper, $T =
-96$ and $H \in \{96, 192, 336, 720\}$ ($H \in \{12, 24, 48, 96\}$ on the PEMS datasets and the road networks), the
-setting of the S-Mamba benchmark~\cite{wang2025smamba}; Section~\ref{sec:lookback} varies $T$. As usual on this
-benchmark~\cite{kim2022revin}, the model sees every window normalised, $\xt_i = (x_i - \mu_i)/\sigma_i$ with the mean
-$\mu_i$ and standard deviation $\sigma_i$ of $x_i$, and its forecast is mapped back with $\sigma_i$ and $\mu_i$; all
-windows and signals below are on this normalised scale.
+Multivariate forecasting maps a look-back window $X = [x_1, \ldots, x_C]^\top \in \R^{C \times T}$, whose row $x_i
+\in \R^T$ holds the past values of variable $i$, to the next $H$ values $Y = [y_1, \ldots, y_C]^\top \in \R^{C \times
+H}$. $x_i(t)$ is the value of variable $i$ at window position $t \in \{1, \ldots, T\}$, and $\varepsilon_i(t) =
+\hat{y}_i(t) - y_i(t)$, $t \in \{1, \ldots, H\}$, the forecast error. As in the S-Mamba benchmark~\cite{wang2025smamba},
+$T = 96$ and $H \in \{96, 192, 336, 720\}$, or $\{12, 24, 48, 96\}$ on the PEMS datasets and the road networks
+(Section~\ref{sec:lookback} varies $T$). Each window is normalised before it enters the model~\cite{kim2022revin},
+$\xt_i = (x_i - \mu_i)/\sigma_i$ with its mean $\mu_i$ and standard deviation $\sigma_i$, and the forecast is
+de-normalised with them; windows and signals below are normalised.
 
 \subsection{Selective state space models and S-Mamba}
 \label{sec:smamba}
@@ -43,16 +42,16 @@ the embedding of a whole window; nothing in the scan relates the time steps of o
 
 \subsection{Distributed-lag models}
 \label{sec:dlm}
-In a distributed-lag regression~\cite{almon1965,box2015}, the effect of a regressor $x_j$ on a response $y_i$ is a
-whole lag profile,
+Distributed-lag regression~\cite{almon1965,box2015} lets a regressor $x_j$ act on a response $y_i$ through a profile
+over lags,
 \begin{equation}
   y_i(t) = \sum_{j} \sum_{\tau = 0}^{L} \beta_{ij}(\tau)\, x_j(t - \tau) + e_i(t) ,
   \label{eq:dl}
 \end{equation}
-rather than a single coefficient. Because adjacent lags are strongly correlated, the profile is usually constrained to
-a low-dimensional family: Almon~\cite{almon1965} writes $\beta_{ij}(\tau) = \sum_{r=1}^{R} a_{ijr}\, p_r(\tau)$ with
-polynomials $p_r$ of low degree, and distributed-lag non-linear models use spline cross-bases over predictor and
-lag~\cite{gasparrini2010dlnm}. With all pairs and free profiles, Eq.~\eqref{eq:dl} has $C^2(L{+}1)$ coefficients,
-which is why it has been used for a few variables at a time. The branch of \model{} (Section~\ref{sec:branch}) keeps
-the lag profile, learns the basis from data, shares it across pairs, restricts each target to a few sources and lets
-the coefficients depend on the input window.
+rather than through one coefficient. Adjacent lags are highly collinear, so the profile is restricted to a small
+family: low-degree polynomials $p_r$ in the Almon model~\cite{almon1965}, $\beta_{ij}(\tau) = \sum_{r=1}^{R} a_{ijr}\,
+p_r(\tau)$, or spline cross-bases over predictor and lag in distributed-lag non-linear
+models~\cite{gasparrini2010dlnm}. With free profiles for all pairs, Eq.~\eqref{eq:dl} has $C^2(L{+}1)$ coefficients
+and is fitted to few variables at a time. The \dlt{} operator~\cite{author2026dlt} that \model{} uses
+(Section~\ref{sec:branch}) learns a basis shared by all pairs, limits each target to a few sources and makes the
+coefficients depend on the input.
