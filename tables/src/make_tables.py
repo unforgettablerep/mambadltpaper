@@ -28,6 +28,8 @@ road_lr.tex            the learning rates chosen on validation for the road netw
                                           src/configs/selected_lr.json
 screen.tex             the model-free screening of the candidate road and sensor networks (supplementary material)
                                           output/mechanism/screen_lag.json
+road_masked.tex        METR-LA without its filled readings, as road.tex (supplementary material): test passes of the
+                       checkpoints of the runs of road.tex       output/speed/speed_masked.tsv (speed_table.py)
 lookback.tex           look-back 48 to 720 at H = 96, five models                         output/lookback/lookback.tsv
 lookback_seeds.tex     the same for DLT-Mamba and PatchTST over three seeds (ETTm1, Weather)   output/lookback/lookback.tsv
 robustness.tex         zero-shot Gaussian noise and missing values                        output/robustness/robustness.tsv
@@ -723,60 +725,92 @@ print('  rows left out:', dict(SP_LEFT) or 'none', '; variants with every settin
 print('  seeds per setting:', {a: sorted({len(SP[(d, H)].get(a, {})) for d in SPEED_DS for H in horizons(d)}) for a in SP_ARMS})
 
 
-def sp_value(arm, ds, H):
+def sp_value(arm, ds, H, cells=None):
+    cells = SP if cells is None else cells
     if H == 'Avg':
-        return S.avg(SP, ds, arm)
-    c = SP[(ds, H)].get(arm)
+        return S.avg(cells, ds, arm)
+    c = cells[(ds, H)].get(arm)
     return tuple(mean_of(c.values(), k) for k in ('mse', 'mae')) if c else None
 
 
-NSP = 2 + 2 * len(SP_ARMS)
-lines = [r'\begin{tabular}{c|c|' + '|'.join(['cc'] * len(SP_ARMS)) + '}', r'\toprule',
-         r'\multicolumn{2}{c|}{Models} & ' + ' & '.join(
-             r'\multicolumn{2}{c' + ('|' if i < len(SP_ARMS) - 1 else '') + '}{' + lab + '}'
-             for i, lab in enumerate([NAME[a] for a in SP_MODELS] + [lab for _, lab in SP_VARIANTS])) + r' \\',
-         ' '.join(r'\cmidrule(lr){' + f'{3 + 2 * i}-{4 + 2 * i}' + '}' for i in range(len(SP_ARMS))),
-         r'\multicolumn{2}{c|}{Metric} & ' + ' & '.join(['MSE & MAE'] * len(SP_ARMS)) + r' \\', r'\midrule']
-sp_best = collections.Counter()
-for di, ds in enumerate(SPEED_DS):
-    rows = []
-    for H in list(horizons(ds)) + ['Avg']:
-        vals = [sp_value(a, ds, H) for a in SP_MODELS]
-        cols = [marked([v[j] for v in vals]) for j in (0, 1)]
-        for j, metric in enumerate(('MSE', 'MAE')):
-            best = min(SP_MODELS, key=lambda a: sp_value(a, ds, H)[j])
-            sp_best[(metric, 'Avg' if H == 'Avg' else 'H', best)] += 1
-        var = [f'{sp_value(v, ds, H)[j]:.3f}' for v, _ in SP_VARIANTS for j in (0, 1)]
-        rows.append(f' & {H} & ' + ' & '.join(f'{a} & {b}' for a, b in zip(*cols)) + ''.join(f' & {x}' for x in var) + r' \\')
-        print(f'  {ds:8s} {H!s:4s} ' + ', '.join(f'{a} {sp_value(a, ds, H)[0]:.4f}/{sp_value(a, ds, H)[1]:.4f}' for a in SP_ARMS))
-    lines.append(r'\multirow{5}{*}{\rotatebox{90}{' + dsn(ds) + '}}' + rows[0])
-    lines += rows[1:4] + [r'\cmidrule(lr){2-' + str(NSP) + '}', rows[4]]
-    if di < len(SPEED_DS) - 1:
-        lines.append(r'\midrule')
-lines += [r'\bottomrule', r'\end{tabular}']
-write('road.tex', lines)
-print('  lowest of the five models (horizons; Avg):', {k: c for k, c in sorted(sp_best.items())})
-for ds in SPEED_DS:
-    for j, metric in enumerate(('MSE', 'MAE')):
-        other = min((a for a in SP_MODELS if a != 'sel_B_ll'), key=lambda a: sp_value(a, ds, 'Avg')[j])
-        print(f'  {ds} Avg {metric}: DLT-Mamba {sp_value("sel_B_ll", ds, "Avg")[j]:.4f} against the best other model '
-              f'{NAME[other]} {sp_value(other, ds, "Avg")[j]:.4f} ({pct(sp_value("sel_B_ll", ds, "Avg")[j] / sp_value(other, ds, "Avg")[j] - 1)})')
+def road_table(name, cells, datasets):
+    """write a table of the road networks (Table 7; Table S8 without the filled readings): the five models ranked, the
+    variants unranked; returns the count of the lowest MSE and MAE of the five models (horizons; Avg)"""
+    nsp = 2 + 2 * len(SP_ARMS)
+    lines = [r'\begin{tabular}{c|c|' + '|'.join(['cc'] * len(SP_ARMS)) + '}', r'\toprule',
+             r'\multicolumn{2}{c|}{Models} & ' + ' & '.join(
+                 r'\multicolumn{2}{c' + ('|' if i < len(SP_ARMS) - 1 else '') + '}{' + lab + '}'
+                 for i, lab in enumerate([NAME[a] for a in SP_MODELS] + [lab for _, lab in SP_VARIANTS])) + r' \\',
+             ' '.join(r'\cmidrule(lr){' + f'{3 + 2 * i}-{4 + 2 * i}' + '}' for i in range(len(SP_ARMS))),
+             r'\multicolumn{2}{c|}{Metric} & ' + ' & '.join(['MSE & MAE'] * len(SP_ARMS)) + r' \\', r'\midrule']
+    best = collections.Counter()
+    for di, ds in enumerate(datasets):
+        rows = []
+        for H in list(horizons(ds)) + ['Avg']:
+            vals = [sp_value(a, ds, H, cells) for a in SP_MODELS]
+            cols = [marked([v[j] for v in vals]) for j in (0, 1)]
+            for j, metric in enumerate(('MSE', 'MAE')):
+                low = min(SP_MODELS, key=lambda a: sp_value(a, ds, H, cells)[j])
+                best[(metric, 'Avg' if H == 'Avg' else 'H', low)] += 1
+            var = [f'{sp_value(v, ds, H, cells)[j]:.3f}' for v, _ in SP_VARIANTS for j in (0, 1)]
+            rows.append(f' & {H} & ' + ' & '.join(f'{a} & {b}' for a, b in zip(*cols)) + ''.join(f' & {x}' for x in var) + r' \\')
+            print(f'  {ds:8s} {H!s:4s} ' + ', '.join(f'{a} {sp_value(a, ds, H, cells)[0]:.4f}/{sp_value(a, ds, H, cells)[1]:.4f}'
+                                                    for a in SP_ARMS))
+        lines.append(r'\multirow{5}{*}{\rotatebox{90}{' + dsn(ds) + '}}' + rows[0])
+        lines += rows[1:4] + [r'\cmidrule(lr){2-' + str(nsp) + '}', rows[4]]
+        if di < len(datasets) - 1:
+            lines.append(r'\midrule')
+    lines += [r'\bottomrule', r'\end{tabular}']
+    write(name, lines)
+    print('  lowest of the five models (horizons; Avg):', {k: c for k, c in sorted(best.items())})
+    return best
+
+
 SP_CONTRASTS = [('sel_B_ll', 'smamba', 'DLT-Mamba vs S-Mamba'), ('sel_B_ll', 'sel_B_nolag_ll', 'lags: DLT-Mamba vs w/o lags'),
                 ('sel_B_nolag_ll', 'smamba', 'w/o lags vs S-Mamba'), ('smamba_ll', 'smamba', 'loss: w/o branch vs S-Mamba'),
                 ('sel_B_ll', 'smamba_ll', 'branch: DLT-Mamba vs w/o branch'), ('sel_B_ll', 'itransformer', 'DLT-Mamba vs iTransformer')]
-for ds in SPEED_DS:
-    for x, y, lab in SP_CONTRASTS:
-        if not all(SP[(ds, H)].get(x) and SP[(ds, H)].get(y) for H in horizons(ds)):
-            print(f'  {ds} {lab}: not every setting has both arms')
-            continue
-        m = S.ds_change(SP, ds, x, y)
-        per = [change(SP[(ds, H)], x, y) for H in horizons(ds)]
-        pairs = [(SP[(ds, H)][x][sd], SP[(ds, H)][y][sd]) for H in horizons(ds) for sd in sorted(SP[(ds, H)][x]) if sd in SP[(ds, H)][y]]
-        seeds = {H: ', '.join(f'{100 * (SP[(ds, H)][x][sd]["mse"] / SP[(ds, H)][y][sd]["mse"] - 1):+.1f}'
-                              for sd in sorted(SP[(ds, H)][x]) if sd in SP[(ds, H)][y]) for H in horizons(ds)}
-        print(f'  {ds} {lab}: {pct(m[0])} / {pct(m[1])}; MSE per horizon ' +
-              ', '.join(f'{H}: {pct(c[0])} ({seeds[H]})' for H, c in zip(horizons(ds), per)) +
-              f'; runs lower MSE {sum(a["mse"] < b["mse"] for a, b in pairs)}/{len(pairs)}, MAE {sum(a["mae"] < b["mae"] for a, b in pairs)}/{len(pairs)}')
+
+
+def road_numbers(cells, datasets):
+    """print the numbers of the text: DLT-Mamba against the best other model (Avg), the paired contrasts"""
+    for ds in datasets:
+        for j, metric in enumerate(('MSE', 'MAE')):
+            other = min((a for a in SP_MODELS if a != 'sel_B_ll'), key=lambda a: sp_value(a, ds, 'Avg', cells)[j])
+            mine, theirs = sp_value('sel_B_ll', ds, 'Avg', cells)[j], sp_value(other, ds, 'Avg', cells)[j]
+            print(f'  {ds} Avg {metric}: DLT-Mamba {mine:.4f} against the best other model {NAME[other]} {theirs:.4f} ({pct(mine / theirs - 1)})')
+    for ds in datasets:
+        for x, y, lab in SP_CONTRASTS:
+            if not all(cells[(ds, H)].get(x) and cells[(ds, H)].get(y) for H in horizons(ds)):
+                print(f'  {ds} {lab}: not every setting has both arms')
+                continue
+            m = S.ds_change({k: v for k, v in cells.items() if k[0] == ds}, ds, x, y)
+            per = [change(cells[(ds, H)], x, y) for H in horizons(ds)]
+            pairs = [(cells[(ds, H)][x][sd], cells[(ds, H)][y][sd]) for H in horizons(ds) for sd in sorted(cells[(ds, H)][x])
+                     if sd in cells[(ds, H)][y]]
+            seeds = {H: ', '.join(f'{100 * (cells[(ds, H)][x][sd]["mse"] / cells[(ds, H)][y][sd]["mse"] - 1):+.1f}'
+                                  for sd in sorted(cells[(ds, H)][x]) if sd in cells[(ds, H)][y]) for H in horizons(ds)}
+            print(f'  {ds} {lab}: {pct(m[0])} / {pct(m[1])}; MSE per horizon ' +
+                  ', '.join(f'{H}: {pct(c[0])} ({seeds[H]})' for H, c in zip(horizons(ds), per)) +
+                  f'; runs lower MSE {sum(a["mse"] < b["mse"] for a, b in pairs)}/{len(pairs)}, MAE {sum(a["mae"] < b["mae"] for a, b in pairs)}/{len(pairs)}')
+
+
+sp_best = road_table('road.tex', SP, SPEED_DS)
+road_numbers(SP, SPEED_DS)
+
+# METR-LA without its filled readings (supplementary material): the test passes of the suite speed_masked of the mambadlt
+# repository, each of the checkpoint of a run above, scored on the target values the data file has
+print('\n== the road networks without their filled readings (METR-LA): test passes of the checkpoints of the runs above')
+SPM, SPM_DIFF, SPM_LEFT = S.speed_masked()
+SPM_DS = [d for d in SPEED_DS if any((d, H) in SPM for H in horizons(d))]
+assert SPM_DS == ['METR-LA'] and not SPM_LEFT, (SPM_DS, dict(SPM_LEFT))
+assert all(set(SPM[(d, H)].get(a, {})) == set(SP[(d, H)][a]) for d in SPM_DS for H in horizons(d) for a in SP_ARMS), \
+    'a run without the test pass of its checkpoint'
+SPM_FILLED = [x['filled'] for d in SPM_DS for H in horizons(d) for a in SP_ARMS for x in SPM[(d, H)][a].values()]
+print(f'  {len(SPM_DIFF)} test passes, each of the checkpoint of its run; plain test MSE within {100 * max(SPM_DIFF):.4f} % of '
+      f'the run\'s; filled share of the test targets {100 * statistics.mean(SPM_FILLED):.1f} % '
+      f'({100 * min(SPM_FILLED):.2f} to {100 * max(SPM_FILLED):.2f} % by horizon)')
+road_table('road_masked.tex', SPM, SPM_DS)
+road_numbers(SPM, SPM_DS)
 
 # the learning rates chosen on validation (supplementary material)
 print('\n== learning rates chosen on validation for the road networks')

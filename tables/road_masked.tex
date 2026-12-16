@@ -1,0 +1,14 @@
+\begin{tabular}{c|c|cc|cc|cc|cc|cc|cc|cc}
+\toprule
+\multicolumn{2}{c|}{Models} & \multicolumn{2}{c|}{\textbf{\model{}}} & \multicolumn{2}{c|}{S-Mamba} & \multicolumn{2}{c|}{iTransformer} & \multicolumn{2}{c|}{PatchTST} & \multicolumn{2}{c|}{DLinear} & \multicolumn{2}{c|}{w/o lags$^{\dagger}$} & \multicolumn{2}{c}{w/o branch$^{\ddagger}$} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10} \cmidrule(lr){11-12} \cmidrule(lr){13-14} \cmidrule(lr){15-16}
+\multicolumn{2}{c|}{Metric} & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE & MSE & MAE \\
+\midrule
+\multirow{5}{*}{\rotatebox{90}{METR-LA}} & 12 & \best{0.479} & \best{0.383} & 0.486 & 0.392 & \second{0.485} & \second{0.388} & 0.524 & 0.412 & 0.536 & 0.427 & 0.470 & 0.378 & 0.482 & 0.382 \\
+ & 24 & \best{0.561} & \best{0.422} & \second{0.634} & 0.461 & 0.638 & \second{0.453} & 0.704 & 0.490 & 0.706 & 0.512 & 0.573 & 0.426 & 0.605 & 0.437 \\
+ & 48 & \second{0.706} & \second{0.495} & 0.746 & 0.510 & \best{0.693} & \best{0.488} & 0.909 & 0.576 & 0.882 & 0.600 & 0.709 & 0.492 & 0.730 & 0.497 \\
+ & 96 & \best{0.717} & \best{0.497} & 0.792 & 0.532 & \second{0.768} & \second{0.526} & 1.053 & 0.637 & 1.020 & 0.674 & 0.724 & 0.500 & 0.764 & 0.516 \\
+\cmidrule(lr){2-16}
+ & Avg & \best{0.616} & \best{0.449} & 0.665 & 0.474 & \second{0.646} & \second{0.464} & 0.798 & 0.529 & 0.786 & 0.553 & 0.619 & 0.449 & 0.645 & 0.458 \\
+\bottomrule
+\end{tabular}

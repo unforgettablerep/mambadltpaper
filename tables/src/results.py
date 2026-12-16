@@ -20,6 +20,8 @@ paper and the repository report the same numbers:
     speed()        output/speed/speed.tsv, speed_lr.tsv   scripts/ablation/speed_table.py (its load() and rates()): the
                                                            road networks METR-LA and Seattle Loop, three seeds, every model
                                                            at the learning rate chosen on validation
+    speed_masked() output/speed/speed_masked.tsv          the same script (its load_masked()): METR-LA scored on the
+                                                           readings the data file has, test passes of the runs' checkpoints
 
 Arms (job names <dataset>_<horizon>_<arm>): sel_B_ll is DLT-Mamba (the paper's name for the configuration), smamba
 S-Mamba, sel_B_samelr DLT-Mamba without the loss, smamba_ll S-Mamba with the loss, sel_B_nolag_ll the neighbours at
@@ -210,9 +212,23 @@ class Stores:
         settings whose rate is not final): the cells of scripts/ablation/speed_table.py of that repository (load(): the
         suite speed, and the seed-2021 runs of the backbones from the selection runs at their chosen rates) and the chosen
         learning rates (rates(), src/configs/selected_lr.json)"""
-        spec = importlib.util.spec_from_file_location('speed_table', self.repo / 'scripts' / 'ablation' / 'speed_table.py')
-        table = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(table)
+        table = self._speed_table()
         cells, left_out = table.load()
         lr, provisional, _ = table.rates()
         return cells, left_out, lr, provisional
+
+    def speed_masked(self):
+        """({(dataset, H): {arm: {seed: {'mse', 'mae', 'filled'}}}}, [relative difference of the plain test MSE of each
+        pass from its run's], Counter of the passes left out by reason): the test passes of the suite speed_masked that
+        tested the checkpoint of a run in the cells of speed() (load_masked() of scripts/ablation/speed_table.py), with
+        the MSE and MAE over the target values the data file has (the readings the loader filled left out) and the share
+        of the target values that were filled"""
+        table = self._speed_table()
+        cells, _ = table.load()
+        return table.load_masked(cells)
+
+    def _speed_table(self):
+        spec = importlib.util.spec_from_file_location('speed_table', self.repo / 'scripts' / 'ablation' / 'speed_table.py')
+        table = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(table)
+        return table

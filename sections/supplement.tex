@@ -186,7 +186,7 @@ therefore says little; on the other datasets it holds.
 
 
 
-\section{Road networks: screening, data and learning rates}
+\section{Road networks: screening, data, learning rates and masked scores}
 \label{app:road}
 \paragraph{Screening} Before any model ran on a candidate, six public networks were screened with the lead--lag
 diagnostic of Table~\mref{tab:time_step} (ridge forecasts from a variable's own window, look-back 96, horizon 24, and a
@@ -229,15 +229,35 @@ the rates tried, the next rate past that edge was run as well, until the best ra
 short run on the CPU rewards fast early progress, and the full runs often preferred another rate.
 Table~\ref{tab:road_lr} gives the chosen rates. Every rate has a tried rate on either side except DLinear's on METR-LA
 at $H = 96$, which reached the end of the ladder; the validation loss of DLinear barely depends on the rate. \model{}
-and its variant take the rate of S-Mamba, as on the benchmark they take its official one.
+and its variants take the rate of S-Mamba, as on the benchmark they take its official one.
+
+\paragraph{Scores without the filled readings} A test pass of the checkpoint of every METR-LA run of
+Table~\mref{tab:road} scores the forecasts on the readings the data file has; the filled readings, 12.2\% of the target
+values of the test windows, are left out. The plain errors of these passes equal those of the runs within 0.0006\%, so
+each pass tested the checkpoint of its run. Table~\ref{tab:road_masked} gives the result. The average errors of every
+model rise, and \model{} keeps the lowest average MSE and MAE of the five models: against S-Mamba its paired changes
+become $-7.0\%$ in MSE (lower in 11 of the 12 runs) and $-5.1\%$ in MAE, and its average MSE is 4.7\% below that of
+iTransformer, the next model, which has the lowest errors at $H = 48$. On top of the loss the branch lowers the MSE by
+4.3\%; the loss alone lowers that of S-Mamba by 2.8\%, and the lags change it by $-0.4\%$.
 
 \begin{table*}[pos=t]
 \caption{Learning rates chosen on the validation loss for the road networks, per model, dataset and forecast length
-(Section~\ref{app:road}); \model{} and its variant take the rate of S-Mamba.}
+(Section~\ref{app:road}); \model{} and its variants take the rate of S-Mamba.}
 \label{tab:road_lr}
 \centering
 \setlength{\tabcolsep}{4pt}
 \adjustbox{max width=\textwidth}{\input{tables/road_lr}}
+\end{table*}
+
+\begin{table*}[pos=t]
+\caption{METR-LA scored without its filled readings: test passes of the checkpoints of the runs of
+Table~\mref{tab:road}, test MSE and MAE over the readings the data file has (12.2\% of the target values of the test
+windows are filled and left out), mean of three seeds. Marks and variants as in Table~\mref{tab:road}
+(Section~\ref{app:road}).}
+\label{tab:road_masked}
+\centering
+\setlength{\tabcolsep}{3pt}
+\adjustbox{max width=\textwidth}{\input{tables/road_masked}}
 \end{table*}
 
 %% The table of Section S6 is placed here so that it floats to the top of the next page, before the references.

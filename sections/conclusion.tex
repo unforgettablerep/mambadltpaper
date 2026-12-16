@@ -3,16 +3,15 @@
 First, the branch is harmful where the lags are averaged away and the variables are many: on Traffic it raises the MSE
 by 11.0\% (Section~\ref{sec:why}). A rule that keeps the branch quiet where the training split shows no lag structure,
 computed from the training data like the neighbours rather than chosen per dataset, would remove this harm without a
-dataset-dependent configuration; the validation switch we tried in development did not (Section~\sref{app:dev}).
-Second, the lags count on PEMS only: on METR-LA and Seattle Loop, neighbours at lag 0 are as accurate, and the screening
-that chose these networks predicts neither this nor the size of the gain (Section~\ref{sec:road}). When lags add to a
-channel-dependent backbone is open, and so is the share of the loss on these networks, where S-Mamba trained with the
-loss alone has not been run. Third, \model{} is one backbone. Mamba forecasters that scan along
-time~\cite{ahamed2024timemachine,liang2024bimamba}, whose state sees the past only through the recurrence, are where
-lag-aligned inputs to the selection could add more, and the shift of Eq.~\eqref{eq:selB} applies to them unchanged.
-Fourth, the loss makes the model more sensitive to heavily masked inputs (Section~\ref{sec:robustness}); training with
-masked windows, or a neighbour term that discounts missing sources, may remove this fragility, and METR-LA, whose
-missing readings are filled and scored, is a natural test.
+dataset-dependent configuration; the validation switch we tried in development did not (Section~\sref{app:dev}). Second,
+the lags count on PEMS only: on METR-LA and Seattle Loop, neighbours at lag 0 are as accurate, the branch adds to the
+loss on METR-LA only, and the screening that chose these networks predicts none of this (Section~\ref{sec:road}). When
+lags and neighbours add to a channel-dependent backbone is open. Third, \model{} is one backbone. Mamba forecasters that
+scan along time~\cite{ahamed2024timemachine,liang2024bimamba}, whose state sees the past only through the recurrence,
+are where lag-aligned inputs to the selection could add more, and the shift of Eq.~\eqref{eq:selB} applies to them
+unchanged. Fourth, the loss makes the model more sensitive to heavily masked inputs (Section~\ref{sec:robustness});
+training with masked windows, or a neighbour term that discounts missing sources, may remove this fragility, and
+METR-LA, whose missing readings are filled, is a natural test.
 
 The evidence also has gaps. Three seeds were run on five benchmark datasets only, and the robustness study, six of seven
 ablations and most of the look-back study use one seed. The other baselines are compared on the benchmark through their
@@ -32,6 +31,6 @@ thirteen, for 0.4--1.2\% more parameters and 1.14--1.28 times the training time,
 eleven models on five datasets and the lowest average MAE on nine. The loss carries a broad gain of a few percent, and
 the branch with its lags the gain of 8.9--11.5\% on the four PEMS networks. On later ETT months that no development run
 used, the gain holds on three of four datasets; on two road networks the method was not developed on, \model{} has the
-lowest average errors of five models, with a gain that comes from the neighbours rather than their lags. Placed in the
-selection of the scan rather than added to the output, neighbour information lets a Mamba forecaster use what related
-variables carry and, on the PEMS networks, the delays with which they affect each other, at little cost.
+lowest average errors of five models, through the branch on METR-LA and the loss on Seattle rather than the lags.
+Placed in the selection of the scan rather than added to the output, neighbour information lets a Mamba forecaster use
+what related variables carry and, on the PEMS networks, the delays with which they affect each other, at little cost.

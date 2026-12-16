@@ -64,7 +64,7 @@ and DLinear its defaults; the split is 6:2:2, the look-back 96 and the horizons 
 is the one setting chosen on these data, for every model, dataset and horizon by the validation loss: a coarse scan on
 the CPU ($3 \times 10^{-5}$ to $3 \times 10^{-3}$, one epoch on every tenth window) gives a range, and full runs on the
 GPU choose within it, extended past an edge until the chosen rate has a tried rate on either side
-(Section~\sref{app:road}). \model{} and its variant take the rate of S-Mamba and are otherwise unchanged ($L = 48$
+(Section~\sref{app:road}). \model{} and its variants take the rate of S-Mamba and are otherwise unchanged ($L = 48$
 steps is four hours here). Every model runs with seeds 2021--2023.
 
 \paragraph{Development data and holdout} The loss weight $\lambda = 0.5$ was chosen on the validation loss, in a check
@@ -163,14 +163,14 @@ on all four PEMS datasets (MAE 0.6--2.0\%), while on ETT, Exchange, Weather and 
 $-0.1\%$ to $+0.3\%$, and on Electricity and Traffic they cost 1.2\% and 7.0\%. The branch alone, without the loss,
 improves on S-Mamba on nine datasets ($p = 0.27$), by 5.7--9.2\% on PEMS, and costs 5.3\% on Traffic.
 
-\emph{What the loss trains.} The absolute-error form of the loss of Eq.~\eqref{eq:lagloss} alone,
-$(1 - \lambda)\,\mathrm{MSE} + \lambda\,\mathrm{MAE}$, is as good as or better than the full loss on ETTh1, Weather and
+\emph{What the loss trains.} The absolute-error form of the loss of Eq.~\eqref{eq:lagloss} alone, $(1 -
+\lambda)\,\mathrm{MSE} + \lambda\,\mathrm{MAE}$, is as good as or better than the full loss on ETTh1, Weather and
 Electricity ($-0.1\%$, $-0.5\%$ and $-1.3\%$ against \model{}), where the MSE alone is worse ($+1.5\%$, $+1.1\%$ and
 $+0.9\%$): there the gain comes from the form of the loss, which is also why the MAE improves on all thirteen datasets.
 The lag-aligned neighbour term adds 0.3--3.6\% on ETTh2, ETTm1, ETTm2, Exchange, PEMS03, PEMS04 and PEMS07, and costs
 0.4--1.4\% on Weather, Solar-Energy and Electricity, 2.5\% on Traffic and 4.2\% on PEMS08, whose seed spread is the
 largest of the sensitivity study. The loss is best read as a robust objective with a cross-variable consistency term
-that helps where the lagged relations of the training split hold.
+that helps where the lagged relations of training hold.
 
 \emph{Neighbours, kernels and the parameters of the scan.} Input-adaptive kernels beat static ones where the branch
 carries its gain, on the four PEMS datasets (by 0.5--2.5\%) and on Solar-Energy (0.3\%), and lose on Electricity,
@@ -214,21 +214,25 @@ whose MSE and MAE \model{} lowers by 0.5\% and 0.6\% (8 of 12 runs); S-Mamba is 
 settings, \model{} has the lowest MSE in seven and the lowest MAE in six; the channel-independent PatchTST and DLinear
 are last on both networks.
 
-The lags, however, do not carry this gain: the variant with every neighbour at lag 0 is as accurate. On METR-LA
-\model{} is 0.3\% better in MSE (8 of 12 runs) and level in MAE, on Seattle 0.4\% worse (4 of 12 runs), and the
-variant gains 6.1\% and 0.9\% on S-Mamba. The neighbours, through the branch and the loss, carry the gain; S-Mamba
-trained with the loss alone has not been run on these networks, so the share of the loss is open. A share of lagged
-pairs like that of PEMS08 is thus not enough for the lags to count as on PEMS (1.1--3.2\%,
-Section~\ref{sec:ablation}), and the screening does not predict the size of the gain either: the neighbour correction
-is larger on Seattle than on METR-LA, the gain over S-Mamba far smaller. The diagnostic measures what the neighbours
-carry for a linear forecaster of one variable, not what they add to S-Mamba, whose layers already mix the variables.
+The variants split this gain. On METR-LA, as on PEMS, the branch adds to the loss: the loss alone (w/o branch) lowers
+the MSE of S-Mamba by 2.5\%, and the branch lowers it by a further 4.0\% (10 of the 12 runs). On Seattle the loss
+carries the small gain (1.1\%, 10 of 12 runs), and the branch costs 0.6\% (5 of 12 runs better). The lags count on
+neither network: the variant with every neighbour at lag 0 is as accurate, \model{} being 0.3\% better in MSE on METR-LA
+(8 of 12 runs) and 0.4\% worse on Seattle (4 of 12 runs). A share of lagged pairs like that of PEMS08 is thus not enough
+for the lags to count as on PEMS (1.1--3.2\%, Section~\ref{sec:ablation}), and the screening does not predict the size
+of the gain either: the neighbour correction is larger on Seattle than on METR-LA, the gain of the branch far smaller.
+The diagnostic measures what the neighbours add to a linear forecaster of one variable, not to S-Mamba, whose layers
+already mix the variables. Without the filled readings of METR-LA (12.2\% of the test targets), \model{} keeps the
+lowest average errors of the five models and lowers the MSE and MAE of S-Mamba by 7.0\% and 5.1\%
+(Table~\sref{tab:road_masked}).
 
 \begin{table*}[pos=t]
 \caption{Results on the lag-rich road networks METR-LA and Seattle Loop (January--April 2015): test MSE and MAE, mean
-of three seeds, look-back 96. Every model at its learning rate chosen on validation, \model{} and its variant at that
+of three seeds, look-back 96. Every model at its learning rate chosen on validation, \model{} and its variants at that
 of S-Mamba (Section~\ref{sec:setup}). The best results of the five models are in \best{bold red}, the second best are
-\second{underlined}. $^{\dagger}$W/o lags: \model{} with every neighbour at lag 0, in the branch and in the loss (not
-ranked). METR-LA is scored including its filled readings.}
+\second{underlined}; the variants are not ranked. $^{\dagger}$W/o lags: \model{} with every neighbour at lag 0, in the
+branch and in the loss. $^{\ddagger}$W/o branch: S-Mamba trained with the lag-aligned loss. METR-LA is scored including
+its filled readings (without them: Table~\sref{tab:road_masked}).}
 \label{tab:road}
 \centering
 \setlength{\tabcolsep}{3pt}
